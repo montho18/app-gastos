@@ -112,6 +112,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.fig{height:300px}}
 @media(max-width:480px){.mnav b{min-width:7.5em}.evo{gap:4px}.mlab{gap:4px}.col b{display:none}.col.on b{display:block}}
 
+
+:root{--c9:light-dark(#9c6644,#c08a62);--c10:light-dark(#6b7d12,#a3b53a);--c11:light-dark(#0f6e78,#3fa7b1)}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(16px,3vw,env(safe-area-inset-left));padding-right:max(16px,3vw,env(safe-area-inset-right))}
@@ -258,7 +260,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 const KEY="gastos.data.v1",KPIN="gastos.pin.v1",KDRV="gastos.drive.v1",KTOK="gastos.tok.v1";
 const SCOPE="https://www.googleapis.com/auth/drive.appdata",FNAME="gastos-sync.json";
 const CATS={
-  gasto:[["Restaurantes y bares",1],["Compras y ropa",2],["Supermercado",3],["Transporte",4],["Ocio y cultura",5],["Deporte",6],["Viajes",7],["Bizum enviados",8],["Otros",0]],
+  gasto:[["Restaurantes y bares",1],["Compras y ropa",2],["Supermercado",3],["Transporte",4],["Ocio y cultura",5],["Deporte",6],["Viajes",7],["Regalos",9],["Salud",10],["Suscripciones",11],["Bizum enviados",8],["Otros",0]],
   ingreso:[["Nómina",1],["Bizum recibidos",2],["Remuneración cuenta",3],["Efectivo ingresado",4],["Familia",5],["Trabajos extra",6],["Otros ingresos",0]],
   ahorro:[["Inversión",1],["Ahorro",3],["Otro ahorro",0]],
   interno:[["Traspaso entre cuentas",0]]
@@ -471,7 +473,9 @@ const GEN=[
   [["PARKING","TAXI","REPSOL","CEPSA","GALP","SHELL","BALLENOIL","PLENOIL","GASOLINERA","CABIFY","UBER","BOLT","RENFE","ALSA","AUTOPISTA"],"Transporte"],
   [["RYANAIR","VUELING","IBERIA","AIR EUROPA","EASYJET","BOOKING","AIRBNB","HOTEL","EXPEDIA"],"Viajes"],
   [["DECATHLON","GIMNASIO","FITNESS","GYM"],"Deporte"],
-  [["CINESA","CINE","TICKETMASTER","ENTRADAS","SPOTIFY","NETFLIX","HBO","DISNEY","FNAC","STEAM","PLAYSTATION","NINTENDO","XBOX"],"Ocio y cultura"],
+  [["NETFLIX","SPOTIFY","HBO","MAX.COM","DISNEY","PRIME VIDEO","AMAZON PRIME","APPLE.COM","ICLOUD","GOOGLE ONE","YOUTUBE PREMIUM","DAZN","MOVISTAR PLUS","FILMIN","AUDIBLE","CLAUDE.AI","ANTHROPIC","OPENAI","CHATGPT","MICROSOFT 365","PATREON"],"Suscripciones"],
+  [["FARMACIA","PARAFARMACIA","CLINICA","DENTAL","DENTISTA","OPTICA","HOSPITAL","FISIOTERAP","PODOLOG","LABORATORIO","SANITAS","ADESLAS","ASISA","DKV","QUIRON","VITHAS"],"Salud"],
+  [["CINESA","CINE","TICKETMASTER","ENTRADAS","FNAC","STEAM","PLAYSTATION","NINTENDO","XBOX"],"Ocio y cultura"],
   [["CORTE INGLES","PRIMARK","ZARA","BERSHKA","PULL","MANGO","STRADIVARIUS","MASSIMO","AMAZON","ALIEXPRESS","SHEIN","MEDIA MARKT","IKEA"],"Compras y ropa"],
   [["MC DONALDS","MCDONALDS","BURGER KING","TELEPIZZA","DOMINOS","GLOVO","JUST EAT","UBER EATS","CAFETERIA","RESTAURANTE","BAR ","CERVECERIA","PIZZERIA"],"Restaurantes y bares"],
 ];
