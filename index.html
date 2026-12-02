@@ -138,6 +138,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .set p{font-size:14px;color:var(--mute);margin:4px 0}
 .set .acts{justify-content:flex-start;margin-top:8px}
 .filebtn{display:flex!important;align-items:center;justify-content:center;min-height:52px;border-radius:12px;cursor:pointer;font-weight:600;color:var(--ink)!important;font-size:16px!important;margin:10px 0!important;border:1.5px dashed var(--mute)!important}
+#fI.drop{outline:3px dashed var(--c1);outline-offset:-6px}
 #iDet summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0;min-height:32px}
 .rl{list-style:none;padding:0;margin:6px 0;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .rl li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
@@ -229,7 +230,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 <div class="ov" id="ovI"><form class="dlg" id="fI">
   <h2>Importar extracto del banco</h2>
   <p class="note" style="margin-top:0">Elige el PDF del extracto o el Excel de movimientos que descargas del banco. Se reconocen los movimientos, se categorizan solos y no se duplican los que ya tengas.</p>
-  <label class="ghost filebtn" for="iF">Elegir archivo (PDF o Excel)</label><input type="file" id="iF" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0">
+  <label class="ghost filebtn" for="iF">Elegir archivo (PDF o Excel) o arrástralo aquí</label><input type="file" id="iF" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0">
   <details id="iDet"><summary>O pega el texto copiado del PDF</summary><textarea id="iT" aria-label="Texto del extracto"></textarea></details>
   <p class="note" id="iP"></p>
   <div class="acts"><button type="button" class="ghost" id="iCancel">Cancelar</button><button class="pri" id="iGo">Importar</button></div>
@@ -570,7 +571,7 @@ function sheetToRows(grid){
   return rows;
 }
 async function pdfText(buf){
-  const pdfjs=await import("./vendor/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";
+  const pdfjs=await import("./pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="./pdf.worker.min.mjs";
   const doc=await pdfjs.getDocument({data:new Uint8Array(buf),isEvalSupported:false,disableFontFace:true}).promise;let out=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent(),lines=[];
     for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let L=lines.find(l=>Math.abs(l.y-y)<3);if(!L){L={y,it:[]};lines.push(L)}L.it.push({x,s:it.str})}
@@ -579,12 +580,17 @@ async function pdfText(buf){
 }
 let impPend=null;
 function preview(p,src){impPend=p;const n=p.filter(x=>!D.movs[x.id]).length;$("iP").textContent=p.length?`${src}: ${p.length} movimientos reconocidos, ${n} nuevos.`:"No reconozco movimientos en este archivo. Mándaselo a quien te mantiene la app para adaptarlo.";}
-$("iF").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("iP").textContent="Leyendo "+f.name+"…";
+async function readFile(f){if(!f)return;$("iP").textContent="Leyendo "+f.name+"…";
   try{const buf=await f.arrayBuffer(),pdf=/\.pdf$/i.test(f.name)||f.type==="application/pdf";
     if(pdf)preview(parse(await pdfText(buf)),"PDF");
     else{const rows=sheetToRows(await xlsxRows(buf));if(!rows){impPend=null;$("iP").textContent="Este Excel no tiene la tabla de movimientos con «Fecha contable», «Importe» y «Saldo».";return}preview(toMovs(rows),"Excel")}
   }catch(err){impPend=null;$("iP").textContent="No he podido leer el archivo"+(String(err&&err.message)==="deflate"?": tu navegador es demasiado antiguo para leer Excel. Prueba con el PDF.":". Comprueba que es el PDF o el Excel original del banco.")}
-});
+}
+$("iF").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";readFile(f)});
+for(const ev of["dragenter","dragover"])$("ovI").addEventListener(ev,e=>{e.preventDefault();$("fI").classList.add("drop")});
+for(const ev of["dragleave","drop"])$("ovI").addEventListener(ev,e=>{e.preventDefault();if(ev==="dragleave"&&e.relatedTarget&&$("ovI").contains(e.relatedTarget))return;$("fI").classList.remove("drop")});
+$("ovI").addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)readFile(f)});
+addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",e=>{e.preventDefault();if(!$("ovI").classList.contains("open")){const f=e.dataTransfer&&e.dataTransfer.files[0];if(f&&/\.(pdf|xlsx)$/i.test(f.name)){$("bImp").click();readFile(f)}}});
 $("bImp").onclick=()=>{$("iT").value="";$("iP").textContent="";impPend=null;$("iDet").open=false;open("ovI")};
 $("iCancel").onclick=()=>close("ovI");
 $("iT").addEventListener("input",()=>{const p=parse($("iT").value);if(p.length)preview(p,"Texto");else{impPend=null;$("iP").textContent="Todavía no reconozco ningún movimiento."}});
