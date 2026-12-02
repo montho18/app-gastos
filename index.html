@@ -116,10 +116,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 :root{--c9:light-dark(#9c6644,#c08a62);--c10:light-dark(#6b7d12,#a3b53a);--c11:light-dark(#0f6e78,#3fa7b1)}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(16px,3vw,env(safe-area-inset-left));padding-right:max(16px,3vw,env(safe-area-inset-right))}
+.wrap{padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-left:max(16px,3vw,env(safe-area-inset-left));padding-right:max(16px,3vw,env(safe-area-inset-right))}
 .sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--c0)}
 .dot.ok{background:var(--green)}.dot.pend{background:var(--c4)}.dot.err{background:var(--red)}
+.sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:15}
 #lock{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
 #lock.open{display:flex}
 #lock h2{font-size:22px;margin:0;text-align:center}
@@ -136,6 +137,8 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .set h3{font-size:16px;margin:18px 0 6px}
 .set p{font-size:14px;color:var(--mute);margin:4px 0}
 .set .acts{justify-content:flex-start;margin-top:8px}
+.filebtn{display:flex!important;align-items:center;justify-content:center;min-height:52px;border-radius:12px;cursor:pointer;font-weight:600;color:var(--ink)!important;font-size:16px!important;margin:10px 0!important;border:1.5px dashed var(--mute)!important}
+#iDet summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0;min-height:32px}
 .rl{list-style:none;padding:0;margin:6px 0;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .rl li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
 .rl li:last-child{border-bottom:0}
@@ -143,6 +146,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 </style>
 </head>
 <body>
+<div class="sbar" aria-hidden="true"></div>
 <div id="lock" aria-live="polite">
   <h2 id="lkT">Introduce tu PIN</h2>
   <div class="pins" id="pins"><i></i><i></i><i></i><i></i></div>
@@ -210,8 +214,9 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   <div id="newCat" style="display:none"><label for="mNC">Nombre de la nueva categoría</label><input id="mNC"></div>
   <label for="mD">Concepto</label><input id="mD">
   <label for="mN">Nota</label><input id="mN" placeholder="Opcional">
-  <label class="chk" id="dRow"><input type="checkbox" id="mDev"> Es una devolución o un reembolso (resta del gasto de esta categoría)</label>
+  <label class="chk" id="dRow"><input type="checkbox" id="mDev"> <span id="dTxt">Es una devolución o un reembolso (resta del gasto de esta categoría)</span></label>
   <label class="chk" id="rRow"><input type="checkbox" id="mR"> Aplicar esta categoría a todos los movimientos con este concepto (y a los que importe en el futuro)</label>
+  <label class="chk" id="riRow" style="display:none;margin-left:28px"><input type="checkbox" id="mRi"> Solo cuando el importe sea exactamente este</label>
   <div class="acts"><button type="button" class="ghost" id="mDel" style="margin-right:auto">Eliminar</button><button type="button" class="ghost" id="mCancel">Cancelar</button><button class="pri">Guardar</button></div>
 </form></div>
 
@@ -223,8 +228,9 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 
 <div class="ov" id="ovI"><form class="dlg" id="fI">
   <h2>Importar extracto del banco</h2>
-  <p class="note" style="margin-top:0">Abre el PDF del extracto, selecciona todo el texto, cópialo y pégalo aquí. Se reconocen los movimientos, se categorizan solos y no se duplican los que ya tengas.</p>
-  <label for="iT">Texto del extracto</label><textarea id="iT"></textarea>
+  <p class="note" style="margin-top:0">Elige el PDF del extracto o el Excel de movimientos que descargas del banco. Se reconocen los movimientos, se categorizan solos y no se duplican los que ya tengas.</p>
+  <label class="ghost filebtn" for="iF">Elegir archivo (PDF o Excel)</label><input type="file" id="iF" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0">
+  <details id="iDet"><summary>O pega el texto copiado del PDF</summary><textarea id="iT" aria-label="Texto del extracto"></textarea></details>
   <p class="note" id="iP"></p>
   <div class="acts"><button type="button" class="ghost" id="iCancel">Cancelar</button><button class="pri" id="iGo">Importar</button></div>
 </form></div>
@@ -235,6 +241,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   <p>Los datos se guardan en una carpeta oculta de tu Drive que solo esta app puede ver. Solo tu cuenta de Google tiene acceso.</p>
   <label for="sCid">ID de cliente de Google</label><input id="sCid" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx.apps.googleusercontent.com">
   <p id="sDrv"></p>
+  <label class="chk"><input type="checkbox" id="sAuto"> Sincronizar automáticamente al abrir la app (renueva el acceso de Google sin preguntar mientras sigas con la sesión abierta)</label>
   <div class="acts"><button type="button" class="pri" id="sConn">Conectar y sincronizar</button><button type="button" class="ghost" id="sDisc">Desconectar</button></div>
   <h3>Copia de seguridad</h3>
   <p>Un archivo con todos tus movimientos, categorías y reglas.</p>
@@ -398,7 +405,7 @@ function list(){
     const net=arr.reduce((a,x)=>a+(x.tipo==="gasto"?-x.imp:x.tipo==="ingreso"?x.imp:0),0);
     const dt=new Date(f+"T12:00");
     return `<div class="day"><span>${esc(cap(dt.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})))}</span><span>${net?esc(eur(net)):""}</span></div>`+arr.map(x=>{
-      const sg=x.tipo==="ingreso"?"+":x.tipo==="gasto"?(x.imp<0?"+":"−"):"";
+      const sg=x.tipo==="ingreso"?"+":x.tipo==="gasto"?(x.imp<0?"+":"−"):x.tipo==="ahorro"&&x.imp<0?"+":"";
       const cl=x.tipo==="ingreso"||(x.tipo==="gasto"&&x.imp<0)?"pos":x.tipo==="gasto"?"neg":"";
       const sub=(x.tipo==="gasto"||x.tipo==="ingreso"?x.cat:TIPOS[x.tipo]+" · "+x.cat)+(x.nota?" · "+x.nota:"");
       return `<div class="mv ${x.tipo==="interno"||x.tipo==="ahorro"?"x":""}" role="button" tabindex="0" data-id="${esc(x.id)}"><span class="sw" style="background:${colorOf(x.tipo,x.cat)}"></span><span class="d">${esc(x.desc||x.cat)}${x.rev?`<span class="tag">revisar</span>`:""}</span><span class="a ${cl}">${sg}${esc(eur(Math.abs(x.imp)))}</span><span class="s">${esc(sub)}</span></div>`}).join("")}).join("");
@@ -422,7 +429,8 @@ const open=id=>$(id).classList.add("open"),close=id=>$(id).classList.remove("ope
 /* ---- movement ---- */
 let edit=null,mTipo="gasto";
 function fillCats(t,cur){const l=catList(t);if(cur&&!l.includes(cur))l.push(cur);$("mCat").innerHTML=l.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("")+(t!=="interno"?`<option value="__new">+ Nueva categoría…</option>`:"");$("newCat").style.display="none"}
-function setTipo(t,cur){mTipo=t;$("mTipo").innerHTML=Object.entries(TIPOS).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v}</button>`).join("");fillCats(t,cur);$("dRow").style.display=t==="gasto"?"":"none"}
+function setTipo(t,cur){mTipo=t;$("mTipo").innerHTML=Object.entries(TIPOS).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v}</button>`).join("");fillCats(t,cur);$("dRow").style.display=t==="gasto"||t==="ahorro"?"":"none";$("dTxt").textContent=t==="ahorro"?"Es la aportación de otra persona (resta de tu ahorro en esta categoría)":"Es una devolución o un reembolso (resta del gasto de esta categoría)"}
+$("mR").addEventListener("change",e=>{$("riRow").style.display=e.target.checked?"":"none"});
 $("mTipo").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b)setTipo(b.dataset.t)});
 $("mCat").addEventListener("change",e=>{$("newCat").style.display=e.target.value==="__new"?"":"none"});
 function openMov(id){
@@ -432,7 +440,7 @@ function openMov(id){
   $("mImp").value=edit?String(Math.abs(edit.imp)).replace(".",","):"";
   $("mF").value=edit?edit.f:(today().slice(0,7)===S.m?today():S.m+"-01");
   $("mD").value=edit?edit.desc||"":"";$("mN").value=edit?edit.nota||"":"";$("mR").checked=false;
-  $("mDev").checked=!!(edit&&edit.tipo==="gasto"&&edit.imp<0);
+  $("mDev").checked=!!(edit&&(edit.tipo==="gasto"||edit.tipo==="ahorro")&&edit.imp<0);$("mRi").checked=false;$("riRow").style.display="none";
   $("rRow").style.display=edit&&edit.src==="extracto"?"":"none";
   $("mDel").style.display=edit?"":"none";$("mDel").textContent="Eliminar";
   open("ovM");setTimeout(()=>$(edit?"mCat":"mImp").focus(),30);
@@ -449,13 +457,13 @@ $("fM").addEventListener("submit",e=>{
   let imp=num($("mImp").value);if(!isFinite(imp)||imp===0){$("mImp").focus();return}
   let cat=$("mCat").value;
   if(cat==="__new"){cat=$("mNC").value.trim();if(!cat){$("mNC").focus();return}setCfg(c=>{c.extra=c.extra||{gasto:[],ingreso:[]};(c.extra[mTipo]=c.extra[mTipo]||[]).push(cat)})}
-  imp=mTipo==="gasto"&&$("mDev").checked?-Math.abs(imp):Math.abs(imp);
+  imp=(mTipo==="gasto"||mTipo==="ahorro")&&$("mDev").checked?-Math.abs(imp):Math.abs(imp);
   const x={id:edit?edit.id:"mn-"+now().toString(36)+Math.random().toString(36).slice(2,6),f:$("mF").value,imp:Math.round(imp*100)/100,tipo:mTipo,cat,desc:$("mD").value.trim(),nota:$("mN").value.trim(),src:edit?edit.src||"manual":"manual",rev:false};
   close("ovM");putMov(x);S.m=x.f.slice(0,7);
   if($("mR").checked&&x.desc){
-    const k=norm(x.desc);
-    setCfg(c=>{c.reglas=(c.reglas||[]).filter(r=>!(r.t===k&&r.imp==null));c.reglas.unshift({t:k,tipo:x.tipo,cat:x.cat})});
-    let n=0;for(const y of all())if(y.id!==x.id&&norm(y.desc)===k&&(y.cat!==x.cat||y.tipo!==x.tipo||y.rev)){putMov({...y,cat:x.cat,tipo:x.tipo,imp:x.tipo==="gasto"?y.imp:Math.abs(y.imp),rev:false});n++}
+    const k=norm(x.desc),ri=$("mRi").checked?Math.abs(x.imp):null,neg=x.imp<0;
+    setCfg(c=>{c.reglas=(c.reglas||[]).filter(r=>!(r.t===k&&(r.imp??null)===ri));const r={t:k,tipo:x.tipo,cat:x.cat};if(ri!=null)r.imp=ri;c.reglas.unshift(r)});
+    let n=0;for(const y of all())if(y.id!==x.id&&norm(y.desc)===k&&(ri==null||Math.abs(Math.abs(y.imp)-ri)<.005)&&(y.cat!==x.cat||y.tipo!==x.tipo||y.rev||(y.imp<0)!==neg)){const a=Math.abs(y.imp);putMov({...y,cat:x.cat,tipo:x.tipo,imp:(x.tipo==="gasto"||x.tipo==="ahorro")&&neg?-a:a,rev:false});n++}
     toast(`Guardado y aplicado a ${n} movimiento${n===1?"":"s"} más`);
   }else toast(edit?"Cambios guardados":"Movimiento añadido");
   render();
@@ -498,27 +506,90 @@ function auto(d,sign,imp){
   if(has(["REVOLUT","N26","WISE","PAYPAL","VIVID","BUNQ"]))return["gasto","Otros",false];
   return["gasto","Otros",true];
 }
-function parse(txt){
-  const out=[];let prev=null;
+function toMovs(rows){
+  const out=[];
+  for(const r of rows){
+    const imp=Math.round(Math.abs(r.imp)*100)/100,sign=r.imp>=0?1:-1,d=String(r.desc).replace(/\s+/g," ").trim(),f=r.f;
+    const id=`bk-${f.replace(/-/g,"")}-${Math.round(imp*100)}-${Math.round(r.sal*100)}`;
+    let tipo,cat,rev,nota="",v=imp;
+    if(/^ANUL\./i.test(d)){const o=norm(d.replace(/^ANUL\.\s*/i,""));const prevM=all().concat(out).find(x=>norm(x.desc)===o);tipo="gasto";cat=prevM?prevM.cat:"Otros";rev=!prevM;v=-imp;nota="Devolución"}
+    else{[tipo,cat,rev]=auto(d,sign,imp);if((tipo==="gasto"||tipo==="ahorro")&&sign>0)v=-imp}
+    out.push({id,f,imp:v,tipo,cat,desc:d,nota,src:"extracto",rev});
+  }
+  return out;
+}
+function parseRows(txt){
+  const rows=[];let prev=null;
   const reS=/S\s*A\s*L\s*D\s*O\s*A\s*N\s*T\s*E\s*R.*?(-?[\d.]+,\d\d)\s*$/i,reM=/^(\d\d)-(\d\d)-(\d\d)\s+\S+\s+\d\d-\d\d-\d\d\s+(.+?)\s+([\d.]+,\d\d)\s+(-?[\d.]+,\d\d)$/;
   for(const raw of txt.split(/\r?\n/)){const l=raw.trim();let m;
     if((m=l.match(reS))){prev=num(m[1]);continue}
     if(!(m=l.match(reM)))continue;
     const imp=num(m[5]),sal=num(m[6]),d=m[4].trim();
     const sign=prev===null?(/BIZUM DE|NOMI|INGR\.|ANUL\.|LIQ\.|CAMPA/i.test(d)?1:-1):(Math.abs(prev+imp-sal)<.005?1:-1);prev=sal;
-    const f=`20${m[3]}-${m[2]}-${m[1]}`,id=`bk-20${m[3]}${m[2]}${m[1]}-${Math.round(imp*100)}-${Math.round(sal*100)}`;
-    let tipo,cat,rev,nota="",v=imp;
-    if(/^ANUL\./i.test(d)){const o=norm(d.replace(/^ANUL\.\s*/i,""));const prevM=all().concat(out).find(x=>norm(x.desc)===o);tipo="gasto";cat=prevM?prevM.cat:"Otros";rev=!prevM;v=-imp;nota="Devolución"}
-    else{[tipo,cat,rev]=auto(d,sign,imp)}
-    out.push({id,f,imp:v,tipo,cat,desc:d,nota,src:"extracto",rev});
+    rows.push({f:`20${m[3]}-${m[2]}-${m[1]}`,desc:d,imp:sign*imp,sal});
   }
-  return out;
+  return rows;
 }
-$("bImp").onclick=()=>{$("iT").value="";$("iP").textContent="";open("ovI");setTimeout(()=>$("iT").focus(),30)};
+const parse=txt=>toMovs(parseRows(txt));
+/* ---- files: xlsx (built-in zip reader) and pdf (pdf.js, local copy) ---- */
+async function unzip(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error("zip");
+  const n=dv.getUint16(e+10,true),ent={};let p=dv.getUint32(e+16,true);
+  for(let k=0;k<n&&dv.getUint32(p,true)===0x02014b50;k++){
+    const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+    ent[dec.decode(u8.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),lo:dv.getUint32(p+42,true)};p+=46+nl+xl+cl;
+  }
+  return{names:Object.keys(ent),async get(name){const f=ent[name];if(!f)return null;const o=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true),data=u8.subarray(o,o+f.cs);
+    if(f.m===0)return dec.decode(data);if(f.m!==8||typeof DecompressionStream==="undefined")throw new Error("deflate");
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}};
+}
+async function xlsxRows(buf){
+  const z=await unzip(buf),P=new DOMParser(),ss=[];
+  const sx=await z.get("xl/sharedStrings.xml");
+  if(sx)for(const si of P.parseFromString(sx,"application/xml").getElementsByTagName("si"))ss.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join(""));
+  const sh=z.names.filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort()[0];if(!sh)throw new Error("sheet");
+  const rows=[];
+  for(const r of P.parseFromString(await z.get(sh),"application/xml").getElementsByTagName("row")){const row=[];
+    for(const c of r.getElementsByTagName("c")){const col=(c.getAttribute("r")||"").replace(/\d+/g,"").split("").reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1,t=c.getAttribute("t"),v=c.getElementsByTagName("v")[0];
+      let val=null;if(t==="s"&&v)val=ss[+v.textContent];else if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");else if(v)val=t==="str"||isNaN(+v.textContent)?v.textContent:+v.textContent;
+      row[col<0?row.length:col]=val}
+    rows.push(row)}
+  return rows;
+}
+function xlDate(v){if(typeof v==="number"){const d=new Date(Date.UTC(1899,11,30)+v*864e5);return d.toISOString().slice(0,10)}const m=String(v||"").trim().match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);if(!m)return null;const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}
+const xlNum=v=>typeof v==="number"?v:num(String(v||"").replace(/[^\d,.\-]/g,""));
+function sheetToRows(grid){
+  const low=r=>(r||[]).map(c=>String(c??"").trim().toLowerCase());
+  const hi=grid.findIndex(r=>{const l=low(r);return l.includes("fecha contable")&&l.includes("saldo")&&l.includes("importe")});
+  if(hi<0)return null;
+  const h=low(grid[hi]),cF=h.indexOf("fecha contable"),cD=h.findIndex(x=>x.startsWith("descripci")||x==="concepto"),cI=h.indexOf("importe"),cS=h.indexOf("saldo");
+  const rows=[];
+  for(const r of grid.slice(hi+1)){const f=xlDate(r[cF]);if(!f)break;const imp=xlNum(r[cI]),sal=xlNum(r[cS]);if(!isFinite(imp)||!isFinite(sal))continue;rows.push({f,desc:r[cD]??"",imp,sal})}
+  return rows;
+}
+async function pdfText(buf){
+  const pdfjs=await import("./vendor/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";
+  const doc=await pdfjs.getDocument({data:new Uint8Array(buf),isEvalSupported:false,disableFontFace:true}).promise;let out=[];
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent(),lines=[];
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let L=lines.find(l=>Math.abs(l.y-y)<3);if(!L){L={y,it:[]};lines.push(L)}L.it.push({x,s:it.str})}
+    lines.sort((a,b)=>b.y-a.y);for(const L of lines)out.push(L.it.sort((a,b)=>a.x-b.x).map(t=>t.s.trim()).join(" "))}
+  return out.join("\n");
+}
+let impPend=null;
+function preview(p,src){impPend=p;const n=p.filter(x=>!D.movs[x.id]).length;$("iP").textContent=p.length?`${src}: ${p.length} movimientos reconocidos, ${n} nuevos.`:"No reconozco movimientos en este archivo. Mándaselo a quien te mantiene la app para adaptarlo.";}
+$("iF").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("iP").textContent="Leyendo "+f.name+"…";
+  try{const buf=await f.arrayBuffer(),pdf=/\.pdf$/i.test(f.name)||f.type==="application/pdf";
+    if(pdf)preview(parse(await pdfText(buf)),"PDF");
+    else{const rows=sheetToRows(await xlsxRows(buf));if(!rows){impPend=null;$("iP").textContent="Este Excel no tiene la tabla de movimientos con «Fecha contable», «Importe» y «Saldo».";return}preview(toMovs(rows),"Excel")}
+  }catch(err){impPend=null;$("iP").textContent="No he podido leer el archivo"+(String(err&&err.message)==="deflate"?": tu navegador es demasiado antiguo para leer Excel. Prueba con el PDF.":". Comprueba que es el PDF o el Excel original del banco.")}
+});
+$("bImp").onclick=()=>{$("iT").value="";$("iP").textContent="";impPend=null;$("iDet").open=false;open("ovI")};
 $("iCancel").onclick=()=>close("ovI");
-$("iT").addEventListener("input",()=>{const p=parse($("iT").value),n=p.filter(x=>!D.movs[x.id]).length;$("iP").textContent=p.length?`${p.length} movimientos reconocidos, ${n} nuevos.`:"Todavía no reconozco ningún movimiento."});
-$("fI").addEventListener("submit",e=>{e.preventDefault();const p=parse($("iT").value).filter(x=>!D.movs[x.id]);if(!p.length){$("iP").textContent="No hay movimientos nuevos que importar.";return}
-  for(const x of p){x.u=now();D.movs[x.id]=x}persist();close("ovI");S.m=p[p.length-1].f.slice(0,7);S.sel=null;render();
+$("iT").addEventListener("input",()=>{const p=parse($("iT").value);if(p.length)preview(p,"Texto");else{impPend=null;$("iP").textContent="Todavía no reconozco ningún movimiento."}});
+$("fI").addEventListener("submit",e=>{e.preventDefault();const p=(impPend||[]).filter(x=>!D.movs[x.id]);if(!p.length){$("iP").textContent=impPend?"No hay movimientos nuevos que importar.":"Elige primero un archivo o pega el texto.";return}impPend=null;
+  for(const x of p){x.u=now();D.movs[x.id]=x}persist();close("ovI");S.m=p.map(x=>x.f).sort().pop().slice(0,7);S.sel=null;render();
   const r=p.filter(x=>x.rev).length;toast(`${p.length} movimientos importados${r?`, ${r} por revisar`:""}`)});
 
 /* ================= backup ================= */
@@ -539,7 +610,7 @@ $("sImp").addEventListener("change",async e=>{const f=e.target.files[0];e.target
 
 /* ================= settings ================= */
 function fillSet(){
-  const dv=ls.get(KDRV)||{};$("sCid").value=dv.cid||"";$("sTit").value=D.cfg.titular||"";
+  const dv=ls.get(KDRV)||{};$("sCid").value=dv.cid||"";$("sAuto").checked=dv.auto!==false;$("sTit").value=D.cfg.titular||"";
   $("sDrv").textContent=dv.cid?(D.lastSync?`Última sincronización: ${new Date(D.lastSync).toLocaleString("es-ES")}`:"Aún no se ha sincronizado."):"Pega aquí el ID de cliente que crearás en Google (te lo explico en el chat).";
   const rl=D.cfg.reglas||[];
   $("sRl").innerHTML=rl.length?rl.map((r,i)=>`<li><span>${esc(r.t)}${r.imp!=null?` · ${esc(eur(r.imp))}`:""}${r.s?` · ${r.s==="+"?"entrada":"salida"}`:""} → ${esc(r.cat)}</span><button type="button" class="ghost" data-r="${i}">Quitar</button></li>`).join(""):`<li>Sin reglas todavía.</li>`;
@@ -549,6 +620,7 @@ $("bSet").onclick=()=>{fillSet();open("ovS")};
 $("sClose").onclick=()=>close("ovS");
 $("sRl").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const i=+b.dataset.r;setCfg(c=>c.reglas.splice(i,1));fillSet()});
 $("sTit").addEventListener("change",e=>setCfg(c=>c.titular=e.target.value.trim()));
+$("sAuto").addEventListener("change",e=>{const dv=ls.get(KDRV)||{};dv.auto=e.target.checked;ls.set(KDRV,dv)});
 $("sCid").addEventListener("change",e=>{const dv=ls.get(KDRV)||{};dv.cid=e.target.value.trim();ls.set(KDRV,dv);ls.del(KTOK);fillSet();syncUI()});
 
 /* ================= Google Drive sync (appDataFolder) ================= */
@@ -565,23 +637,40 @@ function syncUI(){
   t.textContent=D.lastSync?`Sincronizado ${new Date(D.lastSync).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`:"Pendiente de primera sincronización";d.classList.add(D.lastSync?"ok":"pend");
 }
 function scheduleSync(){syncUI();clearTimeout(syncTimer);if(token()&&navigator.onLine)syncTimer=setTimeout(()=>sync(false),2500)}
-function login(){
+const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},ssDel=k=>{try{sessionStorage.removeItem(k)}catch(e){}};
+const isLocked=()=>$("lock").classList.contains("open");
+function login(silent){
   const dv=ls.get(KDRV)||{};if(!dv.cid){fillSet();open("ovS");$("sCid").focus();return}
-  const st=crypto.getRandomValues(new Uint32Array(4)).join("-");
-  try{sessionStorage.setItem("gastos.oauth",st);sessionStorage.setItem("gastos.unl",String(now()))}catch(e){}
-  const red=location.origin+location.pathname;
-  const p=new URLSearchParams({client_id:dv.cid,redirect_uri:red,response_type:"token",scope:SCOPE,include_granted_scopes:"true",state:st});
+  if(silent&&!dv.hint)silent=false;
+  const st=crypto.getRandomValues(new Uint32Array(4)).join("-"),nonce=crypto.getRandomValues(new Uint32Array(4)).join("");
+  ssSet("gastos.oauth",st);ssSet("gastos.silent",silent?"1":"");
+  if(!isLocked())ssSet("gastos.unl",String(now()));
+  const p=new URLSearchParams({client_id:dv.cid,redirect_uri:location.origin+location.pathname,response_type:"token id_token",scope:SCOPE+" openid email",include_granted_scopes:"true",state:st,nonce});
   if(dv.hint)p.set("login_hint",dv.hint);
+  if(silent)p.set("prompt","none");
   location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+p);
 }
+function emailFrom(idt){try{const b=idt.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(decodeURIComponent(escape(atob(b+"===".slice((b.length+3)%4))))).email||""}catch(e){return""}}
 function handleRedirect(){
   if(!location.hash||!location.hash.includes("access_token")&&!location.hash.includes("error="))return;
   const h=new URLSearchParams(location.hash.slice(1));history.replaceState(null,"",location.pathname+location.search);
-  let st=null;try{st=sessionStorage.getItem("gastos.oauth");sessionStorage.removeItem("gastos.oauth")}catch(e){}
-  if(h.get("error")){syncErr="Google no dio acceso: "+h.get("error");return}
+  const st=ssGet("gastos.oauth"),wasSilent=ssGet("gastos.silent")==="1";ssDel("gastos.oauth");ssDel("gastos.silent");
+  if(h.get("error")){
+    if(wasSilent){ssSet("gastos.silentFail",String(now()));syncErr="Toca «Sincronizar» para volver a entrar en Google";return}
+    syncErr="Google no dio acceso: "+h.get("error");return;
+  }
   if(!st||h.get("state")!==st){syncErr="Respuesta de Google no válida; vuelve a intentarlo.";return}
   ls.set(KTOK,{at:h.get("access_token"),exp:now()+(+h.get("expires_in")||3600)*1000});
-  setTimeout(()=>sync(true),300);
+  const em=h.get("id_token")?emailFrom(h.get("id_token")):"";if(em){const dv=ls.get(KDRV)||{};dv.hint=em;ls.set(KDRV,dv)}
+  ssDel("gastos.silentFail");
+  setTimeout(()=>sync(!wasSilent),300);
+}
+function maybeAuto(){
+  const dv=ls.get(KDRV)||{};if(!dv.cid||!navigator.onLine||isLocked())return;
+  if(token()){if(D.dirty||now()-(D.lastSync||0)>600000)sync(false);return}
+  if(dv.auto===false||!dv.hint)return;
+  const f=+ssGet("gastos.silentFail")||0;if(now()-f<1800000)return;
+  if(D.dirty||now()-(D.lastSync||0)>3600000)login(true);
 }
 async function g(url,opt={}){
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+token()}});
@@ -592,7 +681,7 @@ async function g(url,opt={}){
 async function sync(manual){
   if(syncing)return;
   if(!navigator.onLine){if(manual)toast("Sin conexión. Se sincronizará cuando vuelva internet.");syncUI();return}
-  if(!token()){if(manual)login();else syncUI();return}
+  if(!token()){if(manual)login(!(+ssGet("gastos.silentFail")>now()-1800000));else syncUI();return}
   syncing=true;syncErr="";syncUI();
   try{
     const q=encodeURIComponent(`name='${FNAME}'`);
@@ -605,13 +694,13 @@ async function sync(manual){
     D.dirty=false;D.lastSync=now();ls.set(KEY,D);
     if(manual)toast("Sincronizado con Google Drive");
   }catch(e){
-    if(e.message==="auth"){if(manual){syncing=false;login();return}syncErr="Toca «Sincronizar» para volver a entrar en Google"}
+    if(e.message==="auth"){if(manual){syncing=false;login(true);return}syncErr="Toca «Sincronizar» para volver a entrar en Google"}
     else syncErr="No se pudo sincronizar; se reintentará";
   }finally{syncing=false;render()}
 }
 $("bSync").onclick=()=>sync(true);
 $("sConn").onclick=()=>{close("ovS");sync(true)};
-$("sDisc").onclick=()=>{const t=ls.get(KTOK);ls.del(KTOK);if(t&&navigator.onLine)fetch("https://oauth2.googleapis.com/revoke?token="+encodeURIComponent(t.at),{method:"POST"}).catch(()=>{});syncErr="";fillSet();syncUI();toast("Desconectado de Google Drive en este dispositivo")};
+$("sDisc").onclick=()=>{const t=ls.get(KTOK);ls.del(KTOK);{const dv=ls.get(KDRV)||{};delete dv.hint;ls.set(KDRV,dv)}if(t&&navigator.onLine)fetch("https://oauth2.googleapis.com/revoke?token="+encodeURIComponent(t.at),{method:"POST"}).catch(()=>{});syncErr="";fillSet();syncUI();toast("Desconectado de Google Drive en este dispositivo")};
 addEventListener("online",()=>{syncUI();if(D.dirty)scheduleSync()});
 addEventListener("offline",syncUI);
 
@@ -625,7 +714,7 @@ function lock(mode){
   $("lkForgot").style.display=pinMode==="unlock"?"":"none";
   dots();open("lock");document.querySelector(".wrap").setAttribute("aria-hidden","true");
 }
-function unlock(){close("lock");document.querySelector(".wrap").removeAttribute("aria-hidden");try{sessionStorage.setItem("gastos.unl",String(now()))}catch(e){}}
+function unlock(){close("lock");document.querySelector(".wrap").removeAttribute("aria-hidden");try{sessionStorage.setItem("gastos.unl",String(now()))}catch(e){}setTimeout(maybeAuto,600)}
 function dots(){[...$("pins").children].forEach((d,i)=>d.classList.toggle("on",i<pinBuf.length))}
 function bad(msg){$("lkM").textContent=msg;$("pins").classList.remove("shake");void $("pins").offsetWidth;$("pins").classList.add("shake");pinBuf="";dots()}
 async function pinDone(){
@@ -667,7 +756,7 @@ handleRedirect();
 let recent=0;try{recent=+sessionStorage.getItem("gastos.unl")||0}catch(e){}
 if(!ls.get(KPIN))lock("new");else if(now()-recent>120000)lock("unlock");
 render();
-if(token()&&navigator.onLine&&!location.hash)setTimeout(()=>sync(false),800);
+if(!isLocked()&&!ssGet("gastos.oauth"))setTimeout(maybeAuto,800);
 }
 </script>
 </body>
