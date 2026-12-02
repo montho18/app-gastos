@@ -140,6 +140,16 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .filebtn{display:flex!important;align-items:center;justify-content:center;min-height:52px;border-radius:12px;cursor:pointer;font-weight:600;color:var(--ink)!important;font-size:16px!important;margin:10px 0!important;border:1.5px dashed var(--mute)!important}
 #fI.drop{outline:3px dashed var(--c1);outline-offset:-6px}
 #iDet summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0;min-height:32px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.heat{border-collapse:separate;border-spacing:2px;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.heat th,.heat td{padding:7px 6px;text-align:right;border-radius:4px;white-space:nowrap}
+.heat th{color:var(--mute);font-weight:500}
+.heat th:first-child,.heat td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1;font-weight:500;color:var(--ink)}
+.heat td[data-m]{cursor:pointer}
+.heat td[data-m]:hover{outline:2px solid var(--ink)}
+.heat tr.tot td{font-weight:600;border-top:1px solid var(--line)}
+.heat .sw{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:0}
+.mo[data-m],.mlab span[data-m]{cursor:pointer}
 .rl{list-style:none;padding:0;margin:6px 0;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .rl li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
 .rl li:last-child{border-bottom:0}
@@ -163,7 +173,8 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
       <p class="lead" id="sub">Cargando…</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <div class="mnav"><button class="ib" id="prev" aria-label="Mes anterior">‹</button><b id="mes">—</b><button class="ib" id="next" aria-label="Mes siguiente">›</button></div>
+      <div class="mnav"><button class="ib" id="prev" aria-label="Anterior">‹</button><b id="mes">—</b><button class="ib" id="next" aria-label="Siguiente">›</button></div>
+      <div class="seg" role="group" aria-label="Periodo" style="margin:0"><button id="pM" aria-pressed="true">Mes</button><button id="pA" aria-pressed="false">Año</button></div>
       <button class="ghost" id="bImp">Importar extracto</button>
       <button class="pri" id="bAdd">+ Movimiento</button>
       <button class="ghost" id="bSet" aria-label="Ajustes">Ajustes</button>
@@ -186,7 +197,12 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
     <section class="card">
       <h2 id="catT">Gasto por categoría</h2>
       <ul class="cats" id="cats"></ul>
-      <p class="note">El importe pequeño de la derecha compara con el mes anterior. Toca una categoría y pulsa «Presupuesto» para fijarle un tope mensual.</p>
+      <p class="note" id="catN">El importe pequeño de la derecha compara con el mes anterior. Toca una categoría y pulsa «Presupuesto» para fijarle un tope mensual.</p>
+    </section>
+    <section class="card" id="heatC" style="grid-column:1/-1;display:none">
+      <h2 id="heatT">Gasto por categoría y mes</h2>
+      <div class="scroll"><table class="heat" id="heat"></table></div>
+      <p class="note">Cuanto más intenso el color, más gasto. Toca una casilla para ver ese mes filtrado por esa categoría.</p>
     </section>
     <section class="card evoc">
       <h2 id="evoT">Ingresos y gastos por mes</h2>
@@ -298,7 +314,10 @@ const all=()=>Object.values(D.movs).filter(x=>!x.del);
 function putMov(x){x.u=now();D.movs[x.id]=x;persist()}
 function delMov(id){const x=D.movs[id];if(!x)return;D.movs[id]={id,del:true,u:now()};persist();return x}
 function setCfg(fn){fn(D.cfg);D.cfg.u=now();persist()}
-const S={m:null,v:"gasto",sel:null,q:"",ft:"",hov:null};
+const S={m:null,y:null,p:"m",v:"gasto",sel:null,q:"",ft:"",hov:null};
+const P=()=>S.p==="a"?S.y:S.m;
+const nM=y=>months().filter(m=>m.startsWith(y)).length;
+const MC=m=>cap(MESES[+m.slice(5)-1].slice(0,3));
 
 const catList=t=>[...CATS[t].map(c=>c[0]),...((D.cfg.extra||{})[t]||[])];
 const colorOf=(t,c)=>{const e=(CATS[t]||[]).find(x=>x[0]===c);return `var(--c${e?e[1]:0})`};
@@ -310,10 +329,13 @@ const months=()=>[...new Set(all().map(x=>x.f.slice(0,7)))].sort();
 /* ================= rendering ================= */
 function render(){
   if(!S.m){const ms=months();S.m=ms.length?ms[ms.length-1]:today().slice(0,7)}
-  $("mes").textContent=mName(S.m);
-  kpis();donut();cats();evo();list();syncUI();
+  if(!S.y)S.y=S.m.slice(0,4);
+  $("mes").textContent=S.p==="a"?S.y:mName(S.m);
+  $("pM").setAttribute("aria-pressed",S.p==="m");$("pA").setAttribute("aria-pressed",S.p==="a");
+  kpis();donut();cats();evo();heat();list();syncUI();
 }
 function kpis(){
+  if(S.p==="a")return kpisY();
   const m=S.m,p=shift(m,-1),mn=MESES[+m.slice(5)-1],pn=MESES[+p.slice(5)-1];
   const ing=total(m,"ingreso"),gas=total(m,"gasto"),aho=total(m,"ahorro"),gp=total(p,"gasto");
   const sob=ing-gas,tasa=ing?sob/ing*100:0,dg=gp?(gas-gp)/gp*100:null;
@@ -324,7 +346,21 @@ function kpis(){
     ["Gastos",eur(gas),"neg",dg===null?"sin mes anterior":`${dg>=0?"+":""}${Math.round(dg)} % vs ${pn}`],
     ["Te sobra",eur(sob),sob>=0?"pos":"neg",ing?`tasa de ahorro ${Math.round(tasa)} %`:""],
     ["A inversión",eur(aho),"",Object.entries(sums(m,"ahorro")).map(([c,v])=>`${c} ${eur0(v)}`).join(" · ")||"nada este mes"]];
-  $("kpis").innerHTML=k.map(x=>`<div class="kpi"><span>${x[0]}</span><div class="big ${x[2]}">${esc(x[1])}</div><small>${esc(x[3])}</small></div>`).join("");
+  kpiHTML(k);
+}
+function kpiHTML(k){$("kpis").innerHTML=k.map(x=>`<div class="kpi"><span>${x[0]}</span><div class="big ${x[2]}">${esc(x[1])}</div><small>${esc(x[3])}</small></div>`).join("")}
+function kpisY(){
+  const y=S.y,n=nM(y),py=String(+y-1),npy=nM(py),cur=y===today().slice(0,4);
+  const ing=total(y,"ingreso"),gas=total(y,"gasto"),aho=total(y,"ahorro"),sob=ing-gas,tasa=ing?sob/ing*100:0;
+  const avg=n?gas/n:0,pavg=npy?total(py,"gasto")/npy:0,dg=pavg?(avg-pavg)/pavg*100:null;
+  const top=Object.entries(sums(y,"gasto")).sort((a,b)=>b[1]-a[1])[0];
+  $("title").textContent=gas?`En ${y} ${cur?"llevas gastados":"gastaste"} ${eur0(gas)}`:`Sin gastos en ${y}`;
+  $("sub").textContent=n?`${top&&gas>0?`${top[0]} se lleva el ${Math.round(top[1]/gas*100)} % del gasto del año. `:""}Media de ${eur0(avg)} al mes en ${n} ${n===1?"mes":"meses"} con datos${dg!==null?`, un ${Math.abs(Math.round(dg))} % ${dg>=0?"más":"menos"} que la media de ${py}`:""}.`:"No hay movimientos en este año.";
+  const k=[["Ingresos",eur(ing),"pos",n?`media ${eur0(ing/n)} al mes`:""],
+    ["Gastos",eur(gas),"neg",n?`media ${eur0(avg)} al mes`:""],
+    ["Te sobra",eur(sob),sob>=0?"pos":"neg",ing?`tasa de ahorro ${Math.round(tasa)} %`:""],
+    ["A inversión",eur(aho),"",Object.entries(sums(y,"ahorro")).map(([c,v])=>`${c} ${eur0(v)}`).join(" · ")||"nada este año"]];
+  kpiHTML(k);
 }
 function arc(cx,cy,r0,r1,a0,a1){
   const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)],L=a1-a0>Math.PI?1:0;
@@ -332,7 +368,7 @@ function arc(cx,cy,r0,r1,a0,a1){
   return `M${x1} ${y1}A${r1} ${r1} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${L} 0 ${x4} ${y4}Z`;
 }
 function slices(){
-  const t=S.v,s=sums(S.m,t),base=CATS[t].map(c=>c[0]),out=[];let otros=0;
+  const t=S.v,s=sums(P(),t),base=CATS[t].map(c=>c[0]),out=[];let otros=0;
   for(const[c,v]of Object.entries(s)){if(v<=0)continue;if(base.includes(c)&&c!=="Otros"&&c!=="Otros ingresos")out.push([c,v]);else otros+=v}
   out.sort((a,b)=>base.indexOf(a[0])-base.indexOf(b[0]));
   if(otros>0)out.push([t==="gasto"?"Otros":"Otros ingresos",otros]);
@@ -362,15 +398,19 @@ const roD=new ResizeObserver(()=>donut());roD.observe($("fig"));
 function pick(c){S.sel=S.sel===c?null:c;S.hov=null;render()}
 
 function cats(){
-  const t=S.v,m=S.m,s=sums(m,t),p=sums(shift(m,-1),t),tot=Object.values(s).reduce((a,b)=>a+Math.max(0,b),0);
-  $("catT").textContent=t==="gasto"?"Gasto por categoría":"Ingresos por categoría";
+  const t=S.v,yr=S.p==="a",m=P(),s=sums(m,t),p=yr?{}:sums(shift(m,-1),t),tot=Object.values(s).reduce((a,b)=>a+Math.max(0,b),0),n=yr?Math.max(1,nM(m)):1;
+  const ms=yr?[...Array(12)].map((_,i)=>`${m}-${String(i+1).padStart(2,"0")}`):[],MS=yr?Object.fromEntries(ms.map(x=>[x,sums(x,t)])):{};
+  $("catT").textContent=(t==="gasto"?"Gasto por categoría":"Ingresos por categoría")+(yr?" · "+m:"");
+  $("catN").textContent=yr?"La cifra pequeña es la media al mes. Los topes de presupuesto se multiplican por los meses con datos.":"El importe pequeño de la derecha compara con el mes anterior. Toca una categoría y pulsa «Presupuesto» para fijarle un tope mensual.";
   const rows=Object.entries(s).filter(x=>Math.abs(x[1])>.004).sort((a,b)=>b[1]-a[1]);
   if(t==="gasto")for(const c of Object.keys(D.cfg.presupuestos||{}))if(!(c in s))rows.push([c,0]);
-  if(!rows.length){$("cats").innerHTML=`<li class="empty">Nada registrado en ${esc(mName(m))}.</li>`;return}
+  if(!rows.length){$("cats").innerHTML=`<li class="empty">Nada registrado en ${esc(yr?m:mName(m))}.</li>`;return}
   $("cats").innerHTML=rows.map(([c,v])=>{
-    const sh=tot?Math.max(0,v)/tot*100:0,pv=p[c]||0,d=v-pv,b=t==="gasto"?D.cfg.presupuestos?.[c]:null;
-    let meta=`<span class="bar"><i style="width:${sh.toFixed(1)}%;background:${colorOf(t,c)}"></i></span><em>${sh.toFixed(0)} %</em><em>${pv||v?(d>=0?"+":"−")+eur0(Math.abs(d)):""}</em>`;
-    if(b){const r=v/b*100;meta+=`</div><div class="meta"><span class="bar bud ${r>100?"over":""}"><i style="width:${Math.min(100,Math.max(0,r)).toFixed(1)}%"></i></span><em class="${r>100?"neg":""}">${eur0(v)} de ${eur0(b)}</em>`}
+    const sh=tot?Math.max(0,v)/tot*100:0,pv=p[c]||0,d=v-pv,b0=t==="gasto"?D.cfg.presupuestos?.[c]:null,b=b0?b0*n:null;
+    let meta=`<span class="bar"><i style="width:${sh.toFixed(1)}%;background:${colorOf(t,c)}"></i></span><em>${sh.toFixed(0)} %</em>`;
+    if(yr){let bm=null,bv=0;for(const x of ms){const w=MS[x][c]||0;if(w>bv){bv=w;bm=x}}meta+=`<em>${eur0(v/n)}/mes</em></div><div class="meta"><em>${bm?`Mes más alto: ${MESES[+bm.slice(5)-1]} (${eur0(bv)})`:""}</em>`}
+    else meta+=`<em>${pv||v?(d>=0?"+":"−")+eur0(Math.abs(d)):""}</em>`;
+    if(b){const r=v/b*100;meta+=`</div><div class="meta"><span class="bar bud ${r>100?"over":""}"><i style="width:${Math.min(100,Math.max(0,r)).toFixed(1)}%"></i></span><em class="${r>100?"neg":""}">${eur0(v)} de ${eur0(b)}${yr?` (${n} ${n===1?"mes":"meses"})`:""}</em>`}
     return `<li><div class="cat ${S.sel===c?"on":""}" role="button" tabindex="0" data-c="${esc(c)}"><span class="sw" style="background:${colorOf(t,c)}"></span><span class="nm">${esc(c)}</span><span class="am">${esc(eur(v))}</span><div class="meta">${meta}</div>${t==="gasto"?`<div class="meta bud-b"><button type="button" class="ghost" data-b="${esc(c)}" style="min-height:32px;font-size:13px;padding:0 10px">Presupuesto</button></div>`:""}</div></li>`;
   }).join("");
 }
@@ -380,20 +420,37 @@ $("cats").addEventListener("mouseover",e=>{const c=e.target.closest(".cat")?.dat
 $("cats").addEventListener("mouseleave",()=>{S.hov=null;donut()});
 
 function evo(){
-  const ms=[];for(let i=5;i>=0;i--)ms.push(shift(S.m,-i));
-  const first=months()[0],vis=ms.filter(m=>!first||m>=first);if(!vis.length)vis.push(S.m);
+  const yr=S.p==="a";let vis;
+  if(yr)vis=[...Array(12)].map((_,i)=>`${S.y}-${String(i+1).padStart(2,"0")}`);
+  else{const ms=[];for(let i=5;i>=0;i--)ms.push(shift(S.m,-i));const first=months()[0];vis=ms.filter(m=>!first||m>=first);if(!vis.length)vis.push(S.m)}
   const sel=S.sel&&S.v==="gasto"?S.sel:null;
   const data=vis.map(m=>sel?{m,g:sums(m,"gasto")[sel]||0}:{m,i:total(m,"ingreso"),g:total(m,"gasto")});
   const mx=Math.max(1,...data.map(d=>Math.max(d.i||0,d.g)));
-  $("evoT").textContent=sel?`${sel}: gasto por mes`:"Ingresos y gastos por mes";
-  $("evo").innerHTML=data.map(d=>{const on=d.m===S.m?"on":"";
+  $("evoT").textContent=sel?`${sel}: gasto por mes${yr?" en "+S.y:""}`:yr?`Ingresos y gastos de ${S.y}`:"Ingresos y gastos por mes";
+  $("evo").innerHTML=data.map(d=>{const on=!yr&&d.m===S.m?"on":"";
     const c=(v,k)=>`<div class="col ${k} ${on}" style="height:${(Math.max(0,v)/mx*100).toFixed(1)}%;${sel?`background:${colorOf("gasto",sel)}`:""}" title="${esc(mName(d.m))}: ${esc(eur(v))}">${on?`<b>${esc(eur0(v))}</b>`:""}</div>`;
-    return `<div class="mo"><div class="pair">${sel?c(d.g,"g"):c(d.i,"i")+c(d.g,"g")}</div></div>`}).join("");
-  $("mlab").innerHTML=data.map(d=>`<span class="${d.m===S.m?"on":""}">${esc(cap(MESES[+d.m.slice(5)-1].slice(0,3)))}</span>`).join("");
-  $("leg").innerHTML=sel?`<span><i style="background:${colorOf("gasto",sel)}"></i>${esc(sel)}</span>`:`<span><i style="background:var(--green)"></i>Ingresos</span><span><i style="background:var(--red)"></i>Gastos</span>`;
+    return `<div class="mo" data-m="${d.m}"><div class="pair">${sel?c(d.g,"g"):c(d.i,"i")+c(d.g,"g")}</div></div>`}).join("");
+  $("mlab").innerHTML=data.map(d=>`<span data-m="${d.m}" class="${!yr&&d.m===S.m?"on":""}">${esc(yr?MC(d.m).slice(0,1)+(innerWidth<520?"":MC(d.m).slice(1)):MC(d.m))}</span>`).join("");
+  $("leg").innerHTML=(sel?`<span><i style="background:${colorOf("gasto",sel)}"></i>${esc(sel)}</span>`:`<span><i style="background:var(--green)"></i>Ingresos</span><span><i style="background:var(--red)"></i>Gastos</span>`)+`<span>Toca un mes para abrirlo</span>`;
 }
+function goMonth(m,c){S.p="m";S.m=m;S.y=m.slice(0,4);S.sel=c||null;render();scrollTo({top:0,behavior:"smooth"})}
+for(const id of["evo","mlab"])$(id).addEventListener("click",e=>{const el=e.target.closest("[data-m]");if(el)goMonth(el.dataset.m,S.v==="gasto"?S.sel:null)});
+function heat(){
+  const card=$("heatC");if(S.p!=="a"){card.style.display="none";return}card.style.display="";
+  const y=S.y,t=S.v,dm=months().filter(m=>m.startsWith(y)),ms=dm.length?[...Array(12)].map((_,i)=>`${y}-${String(i+1).padStart(2,"0")}`).filter(m=>m>=dm[0]&&m<=dm[dm.length-1]):[],M=Object.fromEntries(ms.map(m=>[m,sums(m,t)]));
+  const tot=sums(y,t),cs=Object.entries(tot).filter(x=>x[1]>.004).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  $("heatT").textContent=t==="gasto"?`Gasto por categoría y mes · ${y}`:`Ingresos por categoría y mes · ${y}`;
+  if(!cs.length){$("heat").innerHTML=`<tbody><tr><td class="empty">Sin datos en ${esc(y)}.</td></tr></tbody>`;return}
+  let mx=0;for(const c of cs)for(const m of ms)mx=Math.max(mx,M[m][c]||0);
+  const N=v=>Math.round(v).toLocaleString("es-ES"),hue=t==="gasto"?"var(--red)":"var(--green)";
+  const cell=(v,m,c)=>v>.004?`<td data-m="${m}" data-c="${esc(c)}" style="background:color-mix(in srgb,${hue} ${Math.round(8+52*v/mx)}%,transparent)" title="${esc(c)} · ${esc(mName(m))}: ${esc(eur(v))}">${N(v)}</td>`:`<td></td>`;
+  $("heat").innerHTML=`<thead><tr><th>€</th>${ms.map(m=>`<th>${MC(m)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`+
+    cs.map(c=>`<tr><td><span class="sw" style="background:${colorOf(t,c)}"></span>${esc(c)}</td>${ms.map(m=>cell(M[m][c]||0,m,c)).join("")}<td><b>${N(tot[c])}</b></td></tr>`).join("")+
+    `<tr class="tot"><td>Total</td>${ms.map(m=>{const v=total(m,t);return `<td>${v>.004?N(v):""}</td>`}).join("")}<td>${N(total(y,t))}</td></tr></tbody>`;
+}
+$("heat").addEventListener("click",e=>{const td=e.target.closest("td[data-m]");if(td)goMonth(td.dataset.m,td.dataset.c)});
 function list(){
-  let xs=movs(S.m);
+  let xs=movs(P());
   if(S.sel)xs=xs.filter(x=>x.cat===S.sel&&x.tipo===S.v);
   if(S.ft==="rev")xs=xs.filter(x=>x.rev);else if(S.ft)xs=xs.filter(x=>x.tipo===S.ft);
   if(S.q){const q=S.q.toLowerCase();xs=xs.filter(x=>((x.desc||"")+" "+(x.nota||"")+" "+x.cat).toLowerCase().includes(q))}
@@ -416,8 +473,10 @@ $("list").addEventListener("click",e=>{const r=e.target.closest(".mv");if(r)open
 $("list").addEventListener("keydown",e=>{const r=e.target.closest(".mv");if(r&&e.key==="Enter")openMov(r.dataset.id)});
 $("q").addEventListener("input",e=>{S.q=e.target.value;list()});
 $("ft").addEventListener("change",e=>{S.ft=e.target.value;list()});
-$("prev").onclick=()=>{S.m=shift(S.m,-1);S.sel=null;render()};
-$("next").onclick=()=>{S.m=shift(S.m,1);S.sel=null;render()};
+$("prev").onclick=()=>{if(S.p==="a")S.y=String(+S.y-1);else S.m=shift(S.m,-1);S.sel=null;render()};
+$("next").onclick=()=>{if(S.p==="a")S.y=String(+S.y+1);else S.m=shift(S.m,1);S.sel=null;render()};
+$("pM").onclick=()=>{if(S.p==="m")return;S.p="m";if(!S.m.startsWith(S.y))S.m=months().filter(m=>m.startsWith(S.y)).pop()||S.y+"-01";S.sel=null;render()};
+$("pA").onclick=()=>{if(S.p==="a")return;S.p="a";S.y=S.m.slice(0,4);S.sel=null;render()};
 const setV=v=>{S.v=v;S.sel=null;$("vG").setAttribute("aria-pressed",v==="gasto");$("vI").setAttribute("aria-pressed",v==="ingreso");render()};
 $("vG").onclick=()=>setV("gasto");$("vI").onclick=()=>setV("ingreso");
 
