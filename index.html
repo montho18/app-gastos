@@ -13,6 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Gastos</title>
+<script>try{var th=localStorage.getItem("gastos.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 
 /* VOICE work: a personal money tool, calm and exact
@@ -116,7 +117,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 :root{--c9:light-dark(#9c6644,#c08a62);--c10:light-dark(#6b7d12,#a3b53a);--c11:light-dark(#0f6e78,#3fa7b1)}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-left:max(16px,3vw,env(safe-area-inset-left));padding-right:max(16px,3vw,env(safe-area-inset-right))}
+.wrap{padding-top:18px;padding-left:max(16px,3vw,env(safe-area-inset-left));padding-right:max(16px,3vw,env(safe-area-inset-right))}
 .sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--c0)}
 .dot.ok{background:var(--green)}.dot.pend{background:var(--c4)}.dot.err{background:var(--red)}
@@ -155,7 +156,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .rl li:last-child{border-bottom:0}
 .rl button{min-height:32px;padding:0 10px}
 #rngC .cal,#rngC .calhd{max-width:520px}
-.topbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,3vw,env(safe-area-inset-right,0px)) 10px max(16px,3vw,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 10px) max(16px,3vw,env(safe-area-inset-right,0px)) 10px max(16px,3vw,env(safe-area-inset-left,0px));background:linear-gradient(var(--sbbg) 0 var(--sat),var(--bg) var(--sat));border-bottom:1px solid var(--line)}
 .bbtn{background:var(--panel)!important;display:flex;align-items:center;justify-content:center}
 .brand{font-size:20px;letter-spacing:-.02em}
 .srch{flex:1 1 180px;max-width:560px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;background:var(--panel);color:var(--mute)}
@@ -169,7 +170,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .fab{display:none;position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:30px;background:var(--ink);color:var(--panel);box-shadow:0 6px 18px #0006;z-index:8;align-items:center;justify-content:center;padding:0}
 @media(max-width:700px){.fab{display:flex}.desk{display:none}.brand{display:none}#syncT{display:none}.wrap{padding-bottom:110px}}
 .drw{justify-content:flex-start;align-items:stretch;padding:0}
-.drawer{width:min(320px,86vw);background:var(--panel);height:100%;overflow:auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:2px;box-shadow:8px 0 30px #0007}
+.drawer{width:min(320px,86vw);background:linear-gradient(light-dark(#16191c,var(--panel)) 0 var(--sat),var(--panel) var(--sat));height:100%;overflow:auto;box-sizing:border-box;padding:calc(var(--sat) + 12px) 12px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:2px;box-shadow:8px 0 30px #0007}
 .dh{display:flex;justify-content:space-between;align-items:center;padding:0 8px 10px}
 .dh b{font-size:22px;letter-spacing:-.02em}
 .mi{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:10px;text-align:left;font-size:16px;width:100%}
@@ -234,6 +235,27 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .gchart{width:100%;height:auto;display:block;margin-top:8px}
 .ggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:700px){.ggrid{grid-template-columns:minmax(0,1fr)}}
+
+:root{--sat:env(safe-area-inset-top,0px);--sbbg:light-dark(#16191c,var(--bg))}
+.sbar{background:var(--sbbg)!important}
+#syncTs{display:none;font-size:13px;color:var(--mute);white-space:nowrap}
+.tabs{position:sticky;top:var(--barH,64px);z-index:5;display:flex;gap:4px;background:var(--bg);margin:0 calc(-1*max(16px,3vw)) 16px;padding:0 max(16px,3vw);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:46px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mute);font:inherit;font-size:15px;font-weight:500;position:relative;padding:0 4px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.tabs button.flt::after{content:"";position:absolute;top:9px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--c1)}
+.grid[data-t="0"]>:not([data-tab="0"]),.grid[data-t="1"]>:not([data-tab="1"]),.grid[data-t="2"]>:not([data-tab="2"]),.grid[data-t="3"]>:not([data-tab="3"]){display:none!important}
+.grid[data-t="3"]>[data-tab="3"],.grid[data-t="2"]>.evoc{grid-column:1/-1}
+.grid[data-t="2"]>.evoc{order:-1}
+.grid.slL{animation:slL .22s ease-out}.grid.slR{animation:slR .22s ease-out}
+@keyframes slL{from{transform:translateX(32px);opacity:.3}}@keyframes slR{from{transform:translateX(-32px);opacity:.3}}
+@media(prefers-reduced-motion:reduce){.grid.slL,.grid.slR{animation:none}}
+@media(min-width:701px){.tabs button{flex:0 0 auto;padding:0 20px}}
+@media(max-width:700px){#syncTs{display:inline}.tabs button{font-size:14px}}
+@media(max-width:360px){.tabs button{font-size:13px}}
+.dsy{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+#dTheme{display:flex;margin:2px 12px 6px}#dTheme button{flex:1;font-size:14px;padding:0 4px}
+.ov:not(.drw){padding-top:max(16px,calc(var(--sat) + 8px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+@media(max-width:700px){.toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}}
 </style>
 </head>
 <body>
@@ -250,7 +272,7 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   <button class="ib bbtn" id="bMenu" aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <b class="brand">Gastos</b>
   <div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Buscar movimientos…" aria-label="Buscar en todos los movimientos" autocomplete="off"><span id="gqn"></span></div>
-  <button class="syncb" id="bSync" type="button"><span class="dot" id="syncD"></span><span id="syncT">Sin sincronizar</span></button>
+  <button class="syncb" id="bSync" type="button"><span class="dot" id="syncD"></span><span id="syncT">Sin sincronizar</span><span id="syncTs"></span></button>
   <button class="ghost desk" id="bImp">Importar extracto</button>
   <button class="pri desk" id="bAdd">+ Movimiento</button>
 </header>
@@ -274,30 +296,31 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   </section>
 
   <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Secciones"><button type="button" role="tab" data-i="0">Resumen</button><button type="button" role="tab" data-i="1">Día a día</button><button type="button" role="tab" data-i="2">Evolución</button><button type="button" role="tab" data-i="3">Movimientos</button></div>
 
-  <div class="grid">
-    <section class="card">
+  <div class="grid" id="grid">
+    <section class="card" data-tab="0">
       <div class="seg" role="group" aria-label="Vista"><button id="vG" aria-pressed="true">Gastos</button><button id="vI" aria-pressed="false">Ingresos</button></div>
       <div class="fig" id="fig"><svg id="donut" role="img" aria-label="Gráfico circular por categoría"></svg></div>
       <p class="note">Toca un sector o una categoría para ver sus movimientos. Los traspasos entre tus cuentas y lo que mandas a inversión no cuentan como gasto.</p>
     </section>
-    <section class="card">
+    <section class="card" data-tab="0">
       <h2 id="catT">Gasto por categoría</h2>
       <ul class="cats" id="cats"></ul>
       <p class="note" id="catN">El importe pequeño de la derecha compara con el mes anterior. Toca una categoría y pulsa «Presupuesto» para fijarle un tope mensual.</p>
     </section>
-    <section class="card" id="heatC" style="grid-column:1/-1;display:none">
+    <section class="card" data-tab="2" id="heatC" style="grid-column:1/-1;display:none">
       <h2 id="heatT">Gasto por categoría y mes</h2>
       <div class="scroll"><table class="heat" id="heat"></table></div>
       <p class="note">Cuanto más intenso el color, más gasto. Toca una casilla para ver ese mes filtrado por esa categoría.</p>
     </section>
-    <section class="card" id="calC" style="display:none">
+    <section class="card" data-tab="1" id="calC" style="display:none">
       <div class="hd2"><h2 id="calT">Gasto por día</h2><span id="calS" class="status"></span></div>
       <div class="cal heatcal" id="hcal"></div>
       <div class="legend"><span>Menos</span><i class="lg" style="background:color-mix(in srgb,var(--red) 15%,var(--panel))"></i><i class="lg" style="background:color-mix(in srgb,var(--red) 40%,var(--panel))"></i><i class="lg" style="background:color-mix(in srgb,var(--red) 72%,var(--panel))"></i><span>Más</span></div>
       <p class="note" id="calN"></p>
     </section>
-    <section class="card" id="trC">
+    <section class="card" data-tab="1" id="trC">
       <h2>Tendencias</h2>
       <div class="seg" role="group" aria-label="Periodo de las tendencias" id="trP"><button data-t="p" aria-pressed="true">Este periodo</button><button data-t="90" aria-pressed="false">3 meses</button><button data-t="all" aria-pressed="false">Todo</button></div>
       <div id="trIns"></div>
@@ -307,13 +330,13 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
       <div id="trK"></div>
       <p class="note" id="trN"></p>
     </section>
-    <section class="card evoc">
+    <section class="card evoc" data-tab="2">
       <h2 id="evoT">Ingresos y gastos por mes</h2>
       <div class="evo" id="evo"></div>
       <div class="mlab" id="mlab"></div>
       <div class="legend" id="leg"></div>
     </section>
-    <section class="card">
+    <section class="card" data-tab="3">
       <h2>Movimientos</h2>
       <div class="tools">
         <input id="q" type="search" placeholder="Buscar concepto o nota" aria-label="Buscar">
@@ -391,11 +414,13 @@ h1,h2,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   <button class="mi" data-a="bud">Presupuestos</button>
   <button class="mi" data-a="rules">Reglas automáticas</button>
   <div class="ml">Cuenta y seguridad</div>
-  <button class="mi" data-a="sync">Sincronización<span class="dot" id="dDot" style="margin-left:auto"></span></button>
+  <button class="mi" data-a="sync">Sincronización<span class="dsy"><span id="dSyT"></span><span class="dot" id="dDot"></span></span></button>
   <button class="mi" data-a="backup">Copia de seguridad</button>
   <button class="mi" data-a="pin">PIN y bloqueo</button>
   <button class="mi" data-a="tit">Detección de traspasos</button>
   <button class="mi" data-a="install" id="bInstall" style="display:none">Instalar app</button>
+  <div class="ml">Apariencia</div>
+  <div class="seg" role="group" aria-label="Apariencia" id="dTheme"><button type="button" data-v="auto">Automático</button><button type="button" data-v="light">Claro</button><button type="button" data-v="dark">Oscuro</button></div>
   <div class="df" id="dFoot"></div>
   <button class="ghost" data-a="lock" style="margin:8px 12px 0">Bloquear ahora</button>
 </nav></div>
@@ -501,7 +526,7 @@ function render(){
   ensureCats();
   $("mes").textContent=S.p==="a"?S.y:S.p==="r"?(S.r.a===S.r.b?fds(S.r.a):fds(S.r.a)+" – "+fds(S.r.b)):mName(S.m);
   $("pM").setAttribute("aria-pressed",S.p==="m");$("pA").setAttribute("aria-pressed",S.p==="a");$("pR").setAttribute("aria-pressed",S.p==="r");
-  kpis();donut();cats();evo();heat();rangeUI();heatCal();trends();list();syncUI();
+  kpis();donut();cats();evo();heat();rangeUI();heatCal();trends();list();syncUI();tabUI();
 }
 function kpis(){
   if(S.p==="a")return kpisY();
@@ -585,7 +610,7 @@ function cats(){
     return `<li><div class="cat ${S.sel===c?"on":""}" role="button" tabindex="0" data-c="${esc(c)}"><span class="sw" style="background:${colorOf(t,c)}"></span><span class="nm">${esc(c)}</span><span class="am">${esc(eur(v))}</span><div class="meta">${meta}</div>${t==="gasto"?`<div class="meta bud-b"><button type="button" class="ghost" data-b="${esc(c)}" style="min-height:32px;font-size:13px;padding:0 10px">Presupuesto</button></div>`:""}</div></li>`;
   }).join("");
 }
-$("cats").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){e.stopPropagation();openBud(b.dataset.b);return}const r=e.target.closest(".cat");if(r)pick(r.dataset.c)});
+$("cats").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){e.stopPropagation();openBud(b.dataset.b);return}const r=e.target.closest(".cat");if(r){pick(r.dataset.c);if(S.sel)setTab(3,true)}});
 $("cats").addEventListener("keydown",e=>{const r=e.target.closest(".cat");if(r&&(e.key==="Enter"||e.key===" ")&&e.target===r){e.preventDefault();pick(r.dataset.c)}});
 $("cats").addEventListener("mouseover",e=>{const c=e.target.closest(".cat")?.dataset.c;if(c&&c!==S.hov){S.hov=c;donut()}});
 $("cats").addEventListener("mouseleave",()=>{S.hov=null;donut()});
@@ -620,7 +645,7 @@ function heat(){
     cs.map(c=>`<tr><td><span class="sw" style="background:${colorOf(t,c)}"></span>${esc(c)}</td>${ms.map(m=>cell(M[m][c]||0,m,c)).join("")}<td><b>${N(tot[c])}</b></td></tr>`).join("")+
     `<tr class="tot"><td>Total</td>${ms.map(m=>{const v=total(m,t);return `<td>${v>.004?N(v):""}</td>`}).join("")}<td>${N(total(y,t))}</td></tr></tbody>`;
 }
-$("heat").addEventListener("click",e=>{const td=e.target.closest("td[data-m]");if(td)goMonth(td.dataset.m,td.dataset.c)});
+$("heat").addEventListener("click",e=>{const td=e.target.closest("td[data-m]");if(td){goMonth(td.dataset.m,td.dataset.c);setTab(3,true)}});
 function list(){
   let xs=S.day?all().filter(x=>(x.fv||x.f)===S.day):movs(P());
   if(S.sel)xs=xs.filter(x=>x.cat===S.sel&&x.tipo===S.v);
@@ -866,7 +891,10 @@ $("sCid").addEventListener("change",e=>{const dv=ls.get(KDRV)||{};dv.cid=e.targe
 /* ================= Google Drive sync (appDataFolder) ================= */
 let syncing=false,syncTimer=null,syncErr="";
 const token=()=>{const t=ls.get(KTOK);return t&&t.exp>now()+60000?t.at:null};
-function syncUI(){syncUI0();$("dDot").className=$("syncD").className;$("bSync").title=$("syncT").textContent}
+function syncShort(){if(!D.lastSync)return"";const d=new Date(D.lastSync),ds=iso(d),t=today();if(ds===t)return d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});if(ds===addDays(t,-1))return"ayer";return fds(ds)}
+function syncUI(){syncUI0();$("dDot").className=$("syncD").className;$("bSync").title=$("syncT").textContent;const dv=ls.get(KDRV)||{};
+  $("syncTs").textContent=!dv.cid?"":syncing?"…":syncErr?"Revisar":syncShort();
+  $("dSyT").textContent=!dv.cid?"Sin configurar":syncing?"Sincronizando…":syncErr?"Revisar":D.lastSync?(iso(new Date(D.lastSync))===today()?"hoy ":"")+syncShort():"Pendiente"}
 function syncUI0(){
   const dv=ls.get(KDRV)||{},d=$("syncD"),t=$("syncT");
   d.className="dot";
@@ -1141,7 +1169,7 @@ function heatCal(){
   $("calS").textContent=eur0(Object.values(day).reduce((a,b)=>a+b,0));
   $("calN").textContent=nofv?`${nofv} movimiento${nofv===1?"":"s"} de este mes usa${nofv===1?"":"n"} todavía la fecha del banco. Vuelve a importar el extracto del mes y se completará el día en que pagaste, sin duplicar nada.`:"Por el día en que pagaste, no el día en que el banco lo apunta. Toca un día para ver sus movimientos.";
 }
-$("hcal").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;S.day=S.day===b.dataset.d?null:b.dataset.d;S.sel=null;render();if(S.day)$("list").scrollIntoView({behavior:"smooth",block:"start"})});
+$("hcal").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;S.day=S.day===b.dataset.d?null:b.dataset.d;S.sel=null;render();if(S.day)setTab(3,true)});
 
 /* ================= v7: trends ================= */
 let trMode="p";
@@ -1334,7 +1362,44 @@ function evoR(){
   $("mlab").innerHTML=data.map((d,i)=>`<span ${d.m?`data-m="${d.k}"`:`data-d="${d.k}"`} class="${S.day===d.k?"on":""}">${i%step===0?esc(d.lab):""}</span>`).join("");
   $("leg").innerHTML=(sel?`<span><i style="background:${colorOf("gasto",sel)}"></i>${esc(sel)}</span>`:`<span><i style="background:var(--green)"></i>Ingresos</span><span><i style="background:var(--red)"></i>Gastos</span>`)+`<span>${n>62?"Toca un mes para abrirlo":"Toca un día para ver sus movimientos"}</span>`;
 }
-for(const id of["evo","mlab"])$(id).addEventListener("click",e=>{const el=e.target.closest("[data-d]");if(!el)return;S.day=S.day===el.dataset.d?null:el.dataset.d;render();if(S.day)$("list").scrollIntoView({behavior:"smooth",block:"start"})});
+for(const id of["evo","mlab"])$(id).addEventListener("click",e=>{const el=e.target.closest("[data-d]");if(!el)return;S.day=S.day===el.dataset.d?null:el.dataset.d;render();if(S.day)setTab(3,true)});
+
+
+/* ================= v8: tabs and appearance ================= */
+let tab=0;try{tab=Math.min(3,Math.max(0,+localStorage.getItem("gastos.tab")||0))}catch(e){}
+function tabUI(){
+  $("grid").dataset.t=tab;
+  [...$("tabs").children].forEach((b,i)=>{b.setAttribute("aria-selected",i===tab);b.tabIndex=i===tab?0:-1});
+  $("tabs").children[3].classList.toggle("flt",!!(S.sel||S.day||S.q||S.ft)&&tab!==3);
+}
+function setTab(i,anim){
+  if(i<0||i>3||i===tab){if(i===tab)tabUI();return}
+  const g=$("grid"),dir=i>tab?"slL":"slR";tab=i;try{localStorage.setItem("gastos.tab",String(i))}catch(e){}
+  tabUI();
+  if(anim){g.classList.remove("slL","slR");void g.offsetWidth;g.classList.add(dir)}
+  const top=$("tabs").getBoundingClientRect().top,bh=$("bar").offsetHeight;
+  if(top<bh-1)scrollTo({top:scrollY+top-bh});
+  if(i===0)donut();
+}
+$("grid").addEventListener("animationend",()=>$("grid").classList.remove("slL","slR"));
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)setTab(+b.dataset.i,true)});
+$("tabs").addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){setTab(tab+(e.key==="ArrowRight"?1:-1),true);$("tabs").children[tab].focus()}});
+let swX=null,swY=0;
+for(const el of[$("grid"),$("tabs")]){
+  el.addEventListener("touchstart",e=>{if(e.touches.length!==1||e.target.closest(".scroll,input,select,textarea")){swX=null;return}swX=e.touches[0].clientX;swY=e.touches[0].clientY},{passive:true});
+  el.addEventListener("touchend",e=>{if(swX==null)return;const p=e.changedTouches[0],dx=p.clientX-swX,dy=p.clientY-swY;swX=null;if(Math.abs(dx)>60&&Math.abs(dx)>1.8*Math.abs(dy))setTab(tab+(dx<0?1:-1),true)},{passive:true});
+}
+new ResizeObserver(()=>document.documentElement.style.setProperty("--barH",$("bar").offsetHeight+"px")).observe($("bar"));
+const KTH="gastos.theme",mqD=matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(){
+  let v="auto";try{v=localStorage.getItem(KTH)||"auto"}catch(e){}
+  const r=document.documentElement;if(v==="light"||v==="dark")r.dataset.theme=v;else delete r.dataset.theme;
+  for(const b of $("dTheme").children)b.setAttribute("aria-pressed",b.dataset.v===v);
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.body).backgroundColor;
+}
+$("dTheme").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;try{if(b.dataset.v==="auto")localStorage.removeItem(KTH);else localStorage.setItem(KTH,b.dataset.v)}catch(e){}applyTheme()});
+mqD.addEventListener&&mqD.addEventListener("change",applyTheme);
+applyTheme();
 
 /* ================= misc ================= */
 document.addEventListener("keydown",e=>{if(e.key==="Escape")for(const o of document.querySelectorAll(".ov.open"))o.classList.remove("open")});
