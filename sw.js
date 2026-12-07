@@ -1,4 +1,4 @@
-const V="gastos-v8-1";
+const V="gastos-v8-2";
 const SHELL=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable.png","apple-touch-icon.png"];
 const EXTRA=["pdf.min.mjs","pdf.worker.min.mjs"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).then(()=>Promise.all(EXTRA.map(u=>c.add(u).catch(()=>{}))))).then(()=>self.skipWaiting()))});
