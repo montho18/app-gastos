@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16191c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-HU7NhMgvHK1DruzK+8EMTTNts5XuX1By91izSWjRSBA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-a7/cglT9vhttG+5+eRrTnGkuNaB42t2vfzgwDkfG3nw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gastos">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,6 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Gastos</title>
+<script src="argon2.min.js"></script>
 <script>if(window.top!==window.self){document.documentElement.innerHTML="";throw 0}try{var th=localStorage.getItem("gastos.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 
@@ -392,6 +393,14 @@ html{touch-action:manipulation}
 .irow .it .atile{margin-top:1px}
 .irow .im{flex-wrap:wrap}.irow .im select{font-size:16px;min-height:36px;padding:0 10px;border-radius:10px}.irow .im .pos{margin-left:auto}
 @media(min-width:1000px){.ichips{flex-wrap:wrap;overflow:visible}}
+
+.dlg .chk{display:flex;align-items:flex-start;gap:12px;font-size:16px;line-height:1.35;color:var(--ink);margin-top:14px}
+.dlg .chk input{flex:none;width:22px;height:22px;min-height:22px;margin:0}
+.ov{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding:max(12px,calc(env(safe-area-inset-top) + 8px)) 12px max(12px,calc(env(safe-area-inset-bottom) + 8px))}
+.dlg{max-height:100%;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+html.curtain body>*:not(#lock){visibility:hidden!important}
+html.curtain body{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -501,8 +510,8 @@ html{touch-action:manipulation}
   <div id="newCat" style="display:none"><label for="mNC">Nombre de la nueva categoría</label><input id="mNC"></div>
   <label for="mD">Concepto</label><input id="mD" maxlength="200">
   <label for="mN">Nota</label><input id="mN" placeholder="Opcional" maxlength="300">
-  <label class="chk" id="dRow"><input type="checkbox" id="mDev"> <span id="dTxt">Es una devolución o un reembolso (resta del gasto de esta categoría)</span></label>
-  <label class="chk" id="rRow"><input type="checkbox" id="mR"> Aplicar esta categoría a todos los movimientos con este concepto (y a los que importe en el futuro)</label>
+  <label class="chk" id="dRow"><input type="checkbox" id="mDev"> <span id="dTxt">Devolución o reembolso</span></label>
+  <label class="chk" id="rRow"><input type="checkbox" id="mR"> <span>Aplicar a todos los parecidos y a los que importe</span></label>
   <label class="chk" id="riRow" style="display:none;margin-left:28px"><input type="checkbox" id="mRi"> Solo cuando el importe sea exactamente este</label>
   <div class="acts"><button type="button" class="ghost" id="mDel" style="margin-right:auto">Eliminar</button><button type="button" class="ghost" id="mCancel">Cancelar</button><button class="pri">Guardar</button></div>
 </form></div>
@@ -674,9 +683,10 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 /* ================= data store ================= */
 const EMPTY=()=>({movs:{},cfg:{u:0,presupuestos:{},reglas:[],extra:{gasto:[],ingreso:[],ahorro:[]},titular:""},dirty:false,lastSync:0});
-const KENC="gastos.enc.v2",KKEYS="gastos.keys.v2",KLOCKT="gastos.lockAfter",KBKENC="gastos.bkEnc";
-let D=EMPTY(),DEK=null,encT=null,encQ=Promise.resolve();
-const tok={get(){try{return JSON.parse(sessionStorage.getItem(KTOK))}catch(e){return null}},set(v){try{sessionStorage.setItem(KTOK,JSON.stringify(v))}catch(e){}},del(){try{sessionStorage.removeItem(KTOK)}catch(e){}tok.del()}};
+const KENC="gastos.enc.v2",KKEYS="gastos.keys.v2",KLOCKT="gastos.lockAfter",KPINEV="gastos.pinEvery",KTOKE="gastos.tok.enc",KTOKX="gastos.tok.exp";
+let D=EMPTY(),DEK=null,encT=null,encQ=Promise.resolve(),TOK=null;
+/* acceso a Google: en memoria; en el dispositivo solo cifrado con la clave de datos (y su caducidad en claro) */
+const tok={get(){return TOK},set(v){TOK=v;try{localStorage.setItem(KTOKX,String(v.exp))}catch(e){}saveTok()},del(){TOK=null;ls.del(KTOKE);ls.del(KTOKX);try{sessionStorage.removeItem(KTOK)}catch(e){}tok.del()}};
 D.cfg={...EMPTY().cfg,...D.cfg};
 const now=()=>Date.now();
 const all=()=>Object.values(D.movs).filter(x=>!x.del);
@@ -880,7 +890,7 @@ const open=id=>{$(id).classList.add("open");ovSync()},close=id=>{$(id).classList
 /* ---- movement ---- */
 let edit=null,mTipo="gasto";
 function fillCats(t,cur){const l=catList(t);if(cur&&!l.includes(cur))l.push(cur);$("mCat").innerHTML=l.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("")+(t!=="interno"?`<option value="__new">+ Nueva categoría…</option>`:"");$("newCat").style.display="none"}
-function setTipo(t,cur){mTipo=t;$("mTipo").innerHTML=Object.entries(TIPOS).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v}</button>`).join("");fillCats(t,cur);$("dRow").style.display=t==="gasto"||t==="ahorro"?"":"none";$("dTxt").textContent=t==="ahorro"?"Es la aportación de otra persona (resta de tu ahorro en esta categoría)":"Es una devolución o un reembolso (resta del gasto de esta categoría)"}
+function setTipo(t,cur){mTipo=t;$("mTipo").innerHTML=Object.entries(TIPOS).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v}</button>`).join("");fillCats(t,cur);$("dRow").style.display=t==="gasto"||t==="ahorro"?"":"none";$("dTxt").textContent=t==="ahorro"?"Aportación de otra persona":"Devolución o reembolso"}
 $("mR").addEventListener("change",e=>{$("riRow").style.display=e.target.checked?"":"none"});
 $("mTipo").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b)setTipo(b.dataset.t)});
 $("mCat").addEventListener("change",e=>{$("newCat").style.display=e.target.value==="__new"?"":"none"});
@@ -1176,8 +1186,8 @@ $("fI").addEventListener("submit",e=>{e.preventDefault();const p=impNew(),c=fill
   const r=p.filter(x=>x.rev).length;toast(p.length?`${p.length} movimientos importados${r?`, ${r} por revisar`:""}${nd?` · ${nd} recargas pasadas a traspaso`:""}${nr?` · ${nr} parecidos actualizados`:""}${c.length?` · ${c.length} completados`:""}`:`${c.length} movimientos completados con el día en que pagaste`)});
 
 /* ================= backup ================= */
-async function exportData(){
-  const enc=localStorage.getItem(KBKENC)!=="0"&&DEK&&KR();
+async function exportData(plain){
+  const enc=plain!==true&&DEK&&KR();
   const blob=new Blob([JSON.stringify(enc?{...await packEnc(),exp:now()}:{app:"gastos",v:1,exp:now(),movs:D.movs,cfg:D.cfg})],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`copia-gastos-${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
@@ -1206,7 +1216,7 @@ function mergeInto(src){
 }
 $("sExp").onclick=exportData;
 $("sImp").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{if(f.size>20e6)throw 0;const j=JSON.parse(await f.text());if(!j||j.app!=="gastos")throw 0;let n;if(j.v===2&&j.enc){const r=await unpackEnc(j,"PIN de la copia");if(!r){$("sImpM").textContent="";return}n=mergeInto(r.data)}else{if(!j.movs||typeof j.movs!=="object")throw 0;n=mergeInto(j)}persist();S.m=null;render();fillSet();$("sImpM").textContent=`Copia importada: ${n} movimientos nuevos o actualizados.`}
+  try{if(f.size>20e6)throw 0;const j=JSON.parse(await f.text());if(!j||j.app!=="gastos")throw 0;let n;if(j.v>=2&&j.enc){const r=await unpackEnc(j,"Código de recuperación de la copia");if(!r){$("sImpM").textContent="";return}n=mergeInto(r.data)}else{if(!j.movs||typeof j.movs!=="object")throw 0;n=mergeInto(j)}persist();S.m=null;render();fillSet();$("sImpM").textContent=`Copia importada: ${n} movimientos nuevos o actualizados.`}
   catch(err){$("sImpM").textContent="Ese archivo no es una copia válida de esta app."}});
 
 /* ================= settings ================= */
@@ -1249,26 +1259,25 @@ function login(silent){
   const st=crypto.getRandomValues(new Uint32Array(4)).join("-"),nonce=crypto.getRandomValues(new Uint32Array(4)).join("");
   ssSet("gastos.oauth",st);ssSet("gastos.nonce",nonce);ssSet("gastos.silent",silent?"1":"");
   if(!isLocked())ssSet("gastos.unl",String(now()));
-  const p=new URLSearchParams({client_id:dv.cid,redirect_uri:location.origin+location.pathname,response_type:"token id_token",scope:SCOPE+" openid email",include_granted_scopes:"true",state:st,nonce});
+  const p=new URLSearchParams({client_id:dv.cid,redirect_uri:location.origin+location.pathname,response_type:"token id_token",scope:SCOPE+" openid",include_granted_scopes:"true",state:st,nonce});
   if(dv.hint)p.set("login_hint",dv.hint);
   if(silent)p.set("prompt","none");
-  if(DEK)ssSet("gastos.rk",JSON.stringify({k:b64(DEK),t:now()}));
   location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+p);
 }
-function emailFrom(idt,nonce){try{const b=idt.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"),bin=atob(b+"===".slice((b.length+3)%4));const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));return nonce&&j.nonce===nonce&&typeof j.email==="string"?j.email.slice(0,120):""}catch(e){return""}}
+function emailFrom(idt,nonce){try{const b=idt.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"),bin=atob(b+"===".slice((b.length+3)%4));const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));return nonce&&j.nonce===nonce&&typeof j.sub==="string"&&/^\d{5,40}$/.test(j.sub)?j.sub:""}catch(e){return""}}
 function handleRedirect(){
-  if(!location.hash||!location.hash.includes("access_token")&&!location.hash.includes("error="))return;
+  if(!location.hash||!location.hash.includes("access_token")&&!location.hash.includes("error="))return false;
   const h=new URLSearchParams(location.hash.slice(1));history.replaceState(null,"",location.pathname+location.search);
   const st=ssGet("gastos.oauth"),wasSilent=ssGet("gastos.silent")==="1";ssDel("gastos.oauth");ssDel("gastos.silent");
   if(h.get("error")){
-    if(wasSilent){ssSet("gastos.silentFail",String(now()));syncErr="Toca «Sincronizar» para volver a entrar en Google";return}
-    syncErr="Google no dio acceso: "+h.get("error");return;
+    if(wasSilent){ssSet("gastos.silentFail",String(now()));syncErr="Toca «Sincronizar» para volver a entrar en Google";return true}
+    syncErr="Google no dio acceso: "+h.get("error");return true;
   }
-  if(!st||h.get("state")!==st){syncErr="Respuesta de Google no válida; vuelve a intentarlo.";return}
+  if(!st||h.get("state")!==st){syncErr="Respuesta de Google no válida; vuelve a intentarlo.";return true}
   tok.set({at:h.get("access_token"),exp:now()+(+h.get("expires_in")||3600)*1000});
   const nn=ssGet("gastos.nonce");ssDel("gastos.nonce");const em=h.get("id_token")?emailFrom(h.get("id_token"),nn):"";if(em){const dv=ls.get(KDRV)||{};dv.hint=em;ls.set(KDRV,dv)}
   ssDel("gastos.silentFail");
-  setTimeout(()=>sync(!wasSilent),300);
+  setTimeout(()=>sync(!wasSilent),300);return true;
 }
 function maybeAuto(){
   const dv=ls.get(KDRV)||{};if(!dv.cid||!navigator.onLine||isLocked())return;
@@ -1295,14 +1304,14 @@ async function sync(manual){
     const L=await(await g(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json();
     let fid=L.files&&L.files[0]&&L.files[0].id;
     if(fid){const remote=await(await g(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`)).json();
-      if(remote&&remote.v===2&&remote.enc){const r=await unpackEnc(remote,"PIN de tus datos en Drive");if(!r){syncErr="Falta el PIN de tus datos en Drive";throw new Error("skip")}
-        mergeInto(r.data);if(r.raw!==DEK)await adoptKey(r.raw,r.secret,remote.keys)}
+      if(remote&&remote.v>=2&&remote.enc){const r=await unpackEnc(remote,"Código de recuperación de tus datos en Drive");if(!r){syncErr="Falta el código de recuperación de tus datos en Drive";throw new Error("skip")}
+        mergeInto(r.data);if(r.raw!==DEK)await adoptKey(r.raw,remote.keys)}
       else mergeInto(remote)}
     const body=JSON.stringify(await packEnc());
     if(fid)await g(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media`,{method:"PATCH",headers:{"Content-Type":"application/json"},body});
     else{const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name:FNAME,parents:["appDataFolder"]})],{type:"application/json"}));fd.append("file",new Blob([body],{type:"application/json"}));await g("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",body:fd})}
     D.dirty=false;D.lastSync=now();for(const[id,x]of Object.entries(D.movs))if(x.del&&now()-(x.u||0)>90*864e5)delete D.movs[id];flushEnc();
-    if(adoptMsg){toast(adoptMsg);adoptMsg=""}else if(manual)toast("Sincronizado con Google Drive");
+    if(adoptPin){adoptPin=false;go("pin",{flow:"adopt",first:""})}else if(manual)toast("Sincronizado con Google Drive");
   }catch(e){
     if(e.message==="auth"){if(manual){syncing=false;login(true);return}syncErr="Toca «Sincronizar» para volver a entrar en Google"}
     else if(e.message!=="skip")syncErr="No se pudo sincronizar; se reintentará";
@@ -1328,14 +1337,24 @@ async function unseal(raw,box){return new Uint8Array(await crypto.subtle.decrypt
 async function kdf(secret,salt,it){const k=await crypto.subtle.importKey("raw",TE.encode(secret),"PBKDF2",false,["deriveBits"]);return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:it},k,256))}
 async function hkdf(ikm,info){const k=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]);return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:TE.encode(info)},k,256))}
 async function kidOf(raw){return b64(await crypto.subtle.digest("SHA-256",raw)).slice(0,16)}
-async function slotFor(secret,it,kind,dek){const salt=rnd(16);return{k:kind,salt:b64(salt),it,...await seal(await kdf(secret,salt,it),dek||DEK)}}
-async function openSlot(secret,slot){return unseal(await kdf(secret,ub64(slot.salt),slot.it),slot)}
+/* PIN/contraseña: Argon2id (resiste tarjetas gráficas) y además cifrado con una clave del dispositivo que no se puede exportar */
+async function argon(secret,salt){if(!window.hashwasm||!hashwasm.argon2id)throw new Error("noargon");return hashwasm.argon2id({password:secret,salt,parallelism:1,iterations:3,memorySize:65536,hashLength:32,outputType:"binary"})}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("gastos-k",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function devKey(create){const db=await idb();const get=()=>new Promise((res,rej)=>{const q=db.transaction("k").objectStore("k").get("dev");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  let k=await get();if(!k&&create){k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await new Promise((res,rej)=>{const t=db.transaction("k","readwrite");t.objectStore("k").put(k,"dev");t.oncomplete=res;t.onerror=()=>rej(t.error)})}return k||null}
+async function pinSlot(secret,kind,dek){const salt=rnd(16),inner=await seal(await argon(secret,salt),dek||DEK),dk=await devKey(true),iv=rnd(12);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},dk,TE.encode(JSON.stringify(inner)));return{k:kind,kdf:"a2",dv:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+async function recSlot(code,dek){const salt=rnd(16);return{k:"rec",salt:b64(salt),it:PBK_REC,...await seal(await kdf(normRec(code),salt,PBK_REC),dek||DEK)}}
+async function openSlot(secret,slot){let box=slot;
+  if(slot.dv){const dk=await devKey(false);if(!dk)throw new Error("nodev");box=JSON.parse(TD.decode(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(slot.iv)},dk,ub64(slot.ct)))))}
+  const kek=slot.kdf==="a2"?await argon(secret,ub64(slot.salt)):await kdf(secret,ub64(slot.salt),slot.it);return unseal(kek,box)}
 const REC_AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newRec=()=>{const r=rnd(16);let s="";for(let i=0;i<16;i++)s+=REC_AB[r[i]%32];return s.match(/.{4}/g).join("-")};
 const normRec=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 
 /* guardar cifrado (en cadena para que nunca se pisen dos escrituras) */
-function flushEnc(){clearTimeout(encT);if(!DEK)return encQ;const raw=DEK,snap=JSON.stringify(D);
+const pad=j=>j+" ".repeat((32768-j.length%32768)%32768);
+function flushEnc(){clearTimeout(encT);if(!DEK)return encQ;const raw=DEK,snap=pad(JSON.stringify(D));
   encQ=encQ.then(async()=>{const k=KR();if(!k)return;const box=await seal(raw,TE.encode(snap));if(!ls.set(KENC,{v:2,kid:k.kid,...box}))toast("No se pudo guardar en este dispositivo.")}).catch(()=>{});return encQ}
 function persist(){D.dirty=true;clearTimeout(encT);if(DEK)encT=setTimeout(flushEnc,200);scheduleSync()}
 async function loadEnc(){const e=ls.get(KENC);if(!e){D=EMPTY();return}const j=JSON.parse(TD.decode(await unseal(DEK,e)));D={...EMPTY(),...j,cfg:{...EMPTY().cfg,...(j.cfg||{})},movs:j.movs||{}}}
@@ -1383,18 +1402,20 @@ function lkRender(){
   if(v==="busy")h=`${brand()}<p class="lkw">${esc(LK.msg||"Abriendo…")}</p>`;
   else if(v==="old")h=`${brand()}<h2>Introduce tu PIN</h2>${pins(4)}<p id="lkM"></p>${PADH}<div class="lkl">${L_("oldForgot",LK.c?"Borrar los datos de este dispositivo":"He olvidado el PIN")}</div>`;
   else if(v==="bio")h=`${steps(1)}<div class="lkic">${bioIcon()}</div><h2>Protege tus datos</h2><p id="lkM"></p><div class="lka"><button type="button" class="pri" data-l="bioOn">Activar ${esc(B)}</button><button type="button" class="ghost" data-l="bioSkip">Ahora no</button></div>`;
-  else if(v==="pin")h=`${LK.flow==="change"?"":steps(2)}<h2>${LK.first?"Repite el PIN":"Crea un PIN de 6 cifras"}</h2>${pins(6)}<p id="lkM"></p>${PADH}<div class="lkl">${L_("toPass","Usar contraseña")}${LK.flow==="change"?L_("cancel","Cancelar"):""}</div>`;
-  else if(v==="pass")h=`${LK.flow==="change"?"":steps(2)}<h2>Crea una contraseña</h2><form class="lkf" id="lkF"><input type="password" id="lkP1" autocomplete="new-password" minlength="8" placeholder="Contraseña" aria-label="Contraseña"><input type="password" id="lkP2" autocomplete="new-password" placeholder="Repítela" aria-label="Repite la contraseña"><button class="pri">Seguir</button></form><p id="lkM"></p><div class="lkl">${L_("toPin","Usar PIN de 6 cifras")}${LK.flow==="change"?L_("cancel","Cancelar"):""}</div>`;
-  else if(v==="rec")h=`${LK.flow==="newrec"?"":steps(3)}<h2>Código de recuperación</h2><div class="lkcode">${LK.code.split("-").map(x=>`<span>${x}</span>`).join("")}</div><div class="lka row"><button type="button" class="ghost" data-l="recCopy">Copiar</button><button type="button" class="ghost" data-l="recSave">Guardar archivo</button></div><label class="lkchk"><input type="checkbox" id="lkOk"> Lo he guardado fuera del ${/iPhone|Android|iPad/.test(UA)?"móvil":"dispositivo"}</label><div class="lka"><button type="button" class="pri" data-l="recDone" id="lkDone" disabled>Terminar</button></div>`;
-  else if(v==="unlock")h=`${brand()}<div class="lkic">${bioIcon()}</div><p id="lkM"></p><div class="lka"><button type="button" class="pri" data-l="bioGo">Desbloquear con ${esc(B)}</button></div><div class="lkl">${L_(k.pin.k==="pass"?"toUpass":"toUpin",k.pin.k==="pass"?"Usar contraseña":"Usar PIN")}</div>`;
-  else if(v==="upin")h=`${brand()}${pins(6)}<p id="lkM"></p>${PADH}<div class="lkl">${k.bio?L_("toBio",B):""}${L_("toUrec","Código de recuperación")}</div>`;
-  else if(v==="upass")h=`${brand()}<form class="lkf" id="lkF"><input type="password" id="lkP1" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña"><button class="pri">Entrar</button></form><p id="lkM"></p><div class="lkl">${k.bio?L_("toBio",B):""}${L_("toUrec","Código de recuperación")}</div>`;
+  else if(v==="pin")h=`${LK.flow==="change"||LK.flow==="adopt"?"":steps(2)}<h2>${LK.first?"Repite el PIN":"Crea un PIN de 6 cifras"}</h2>${pins(6)}<p id="lkM"></p>${PADH}<div class="lkl">${L_("toPass","Usar contraseña")}${LK.flow==="change"?L_("cancel","Cancelar"):""}</div>`;
+  else if(v==="pass")h=`${LK.flow==="change"||LK.flow==="adopt"?"":steps(2)}<h2>Crea una contraseña</h2><form class="lkf" id="lkF"><input type="password" id="lkP1" autocomplete="new-password" minlength="8" placeholder="Contraseña" aria-label="Contraseña"><input type="password" id="lkP2" autocomplete="new-password" placeholder="Repítela" aria-label="Repite la contraseña"><button class="pri">Seguir</button></form><p id="lkM"></p><div class="lkl">${L_("toPin","Usar PIN de 6 cifras")}${LK.flow==="change"?L_("cancel","Cancelar"):""}</div>`;
+  else if(v==="rec")h=`${LK.flow==="newrec"?"":steps(3)}<h2>Código de recuperación</h2><div class="lkcode">${LK.code.split("-").map(x=>`<span>${x}</span>`).join("")}</div><div class="lka"><button type="button" class="ghost" data-l="recSave">Guardar archivo</button></div><label class="lkchk"><input type="checkbox" id="lkOk"> Lo he guardado fuera del ${/iPhone|Android|iPad/.test(UA)?"móvil":"dispositivo"}</label><div class="lka"><button type="button" class="pri" data-l="recDone" id="lkDone" disabled>Terminar</button></div>`;
+  else if(v==="unlock")h=`${brand()}<div class="lkic">${bioIcon()}</div><p id="lkM"></p><div class="lka"><button type="button" class="pri" data-l="bioGo">Desbloquear con ${esc(B)}</button></div><div class="lkl">${k.pin?L_(k.pin.k==="pass"?"toUpass":"toUpin",k.pin.k==="pass"?"Usar contraseña":"Usar PIN"):""}</div>`;
+  else if(v==="upin")h=`${brand()}${pins(6)}<p id="lkM"></p>${PADH}<div class="lkl">${k.bio&&lockView(k)==="unlock"?L_("toBio",B):""}${L_("toUrec","Código de recuperación")}</div>`;
+  else if(v==="upass")h=`${brand()}<form class="lkf" id="lkF"><input type="password" id="lkP1" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña"><button class="pri">Entrar</button></form><p id="lkM"></p><div class="lkl">${k.bio&&lockView(k)==="unlock"?L_("toBio",B):""}${L_("toUrec","Código de recuperación")}</div>`;
   else if(v==="urec")h=`${brand()}<h2>Código de recuperación</h2><form class="lkf" id="lkF"><input id="lkP1" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Código de recuperación"><button class="pri">Entrar</button></form><p id="lkM"></p><div class="lkl">${L_("back","Volver")}${L_("wipe",LK.c?"Confirmar: borrar este dispositivo":"Borrar este dispositivo")}</div>`;
   $("lock").innerHTML=`<div class="lkin">${h}</div>`;dots();
   if(v==="unlock"||v==="upin"||v==="upass")waitUI();
   const f=$("lkP1");if(f&&!/iPhone|Android|iPad/.test(UA))setTimeout(()=>f.focus(),50);
 }
 function go(v,extra){LK={...LK,...(extra||{}),v};lkRender();showLock()}
+const pinEvery=()=>{const v=+(localStorage.getItem(KPINEV)??604800000);return isFinite(v)?v:604800000};
+function lockView(k){if(!k.pin)return"urec";const pinDue=pinEvery()>0&&now()-(k.lp||0)>pinEvery();if(k.bio&&!pinDue)return"unlock";return k.pin.k==="pass"?"upass":"upin"}
 /* intentos fallidos: esperas crecientes; tras 10, solo biometría o código */
 function waitLeft(){const k=KR();return k&&k.until>now()?Math.ceil((k.until-now())/1000):0}
 function waitUI(){const k=KR();if(!k)return;const pad=$("pad"),w=waitLeft();
@@ -1402,15 +1423,17 @@ function waitUI(){const k=KR();if(!k)return;const pad=$("pad"),w=waitLeft();
   if(w){lkMsg(`Espera ${w} s`,true);if(pad)pad.style.pointerEvents="none";clearTimeout(waitUI.t);waitUI.t=setTimeout(()=>{if(isLocked()&&(LK.v==="upin"||LK.v==="upass")){if(pad)pad.style.pointerEvents="";lkMsg("");waitUI()}},Math.min(w,1)*1000);return}
   if(k.fails)lkMsg(`${k.fails} ${k.fails===1?"intento fallido":"intentos fallidos"}`,true)}
 function failed(){const k=KR();k.fails=(k.fails||0)+1;k.until=k.fails>=8?now()+300000:k.fails>=5?now()+30000:0;setKR(k);shake();pinBuf="";dots();waitUI()}
-async function opened(raw){const k=KR();DEK=raw;if(k.fails||k.until){k.fails=0;k.until=0;setKR(k)}await loadEnc();S.m=null;S.y=null;hideLock();render();afterUnlock()}
+async function opened(raw,secret){const k=KR();DEK=raw;k.fails=0;k.until=0;
+  if(secret!==undefined){k.lp=now();if(k.pin&&(k.pin.kdf!=="a2"||!k.pin.dv))try{k.pin=await pinSlot(secret,k.pin.k)}catch(e){}}
+  if(k.keys)delete k.keys;setKR(k);await loadEnc();await loadTok();S.m=null;S.y=null;hideLock();render();afterUnlock()}
 function afterUnlock(){try{sessionStorage.setItem("gastos.unl",String(now()))}catch(e){}if(syncAfterUnlock){syncAfterUnlock=false;setTimeout(()=>sync(false),400)}else setTimeout(maybeAuto,600)}
 
 async function tryPin(p){const k=KR();if(waitLeft()||k.fails>=10)return;go("busy",{msg:"Abriendo…"});
-  try{const raw=await openSlot(p,k.pin);await opened(raw)}catch(e){go(k.pin.k==="pass"?"upass":"upin");failed()}}
-async function tryBio(){const k=KR();if(!k.bio){go(k.pin.k==="pass"?"upass":"upin");return}
+  try{const raw=await openSlot(p,k.pin);await opened(raw,p)}catch(e){go(k.pin.k==="pass"?"upass":"upin");if(e&&e.message==="noargon")lkMsg("Recarga la app",true);else if(e&&e.message==="nodev"){lkMsg("Usa el código de recuperación",true)}else failed()}}
+async function tryBio(){const k=KR();if(!k.bio){go(lockView(k));return}
   try{const raw=await bioOpen(k.bio);go("busy");await opened(raw)}catch(e){go("unlock");lkMsg(e&&e.message==="noprf"?`${bioName()} no está disponible aquí`:"",true)}}
 async function tryRec(code){const k=KR();go("busy",{msg:"Comprobando…"});
-  try{DEK=await openSlot(normRec(code),k.rec);await loadEnc();go("pin",{flow:"recover",first:""});lkMsg("")}catch(e){DEK=null;go("urec");lkMsg("Código incorrecto",true)}}
+  try{DEK=await openSlot(normRec(code),k.rec);await loadEnc();await loadTok();go("pin",{flow:"recover",first:""});lkMsg("")}catch(e){DEK=null;go("urec");lkMsg("Código incorrecto",true)}}
 
 /* desbloqueo con el PIN antiguo de 4 cifras (solo una vez, al pasar a la v10) */
 async function oldHash(pin,salt){const b=await crypto.subtle.digest("SHA-256",TE.encode(salt+":"+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -1421,14 +1444,14 @@ async function tryOld(p){const s=ls.get(KPIN);if(s&&await oldHash(p,s.salt)===s.
 /* configuración: 1 biometría · 2 PIN o contraseña · 3 código */
 async function startSetup(flow){DEK=rnd(32);LK={v:"bio",flow,first:"",pend:{}};if(await bioAvail())go("bio");else go("pin")}
 async function setSecret(secret,kind){
-  go("busy",{msg:"Protegiendo tus datos…"});const slot=await slotFor(secret,kind==="pass"?PBK_PIN:PBK_PIN,kind);
-  if(LK.flow==="change"||LK.flow==="recover"){const k=KR();k.pin=slot;k.fails=0;k.until=0;setKR(k);
-    if(LK.flow==="recover"){await flushEnc();hideLock();render();afterUnlock();toast(kind==="pass"?"Contraseña nueva guardada":"PIN nuevo guardado");return}
+  go("busy",{msg:"Protegiendo tus datos…"});let slot;try{slot=await pinSlot(secret,kind)}catch(e){go(kind==="pass"?"pass":"pin",{first:""});lkMsg("Recarga la app e inténtalo de nuevo",true);return}
+  if(LK.flow==="change"||LK.flow==="recover"||LK.flow==="adopt"){const k=KR();k.pin=slot;k.fails=0;k.until=0;k.lp=now();setKR(k);
+    if(LK.flow!=="change"){await flushEnc();hideLock();render();afterUnlock();toast(LK.flow==="adopt"?(adoptMsg||"Listo"):kind==="pass"?"Contraseña nueva guardada":"PIN nuevo guardado");adoptMsg="";return}
     hideLock();toast(kind==="pass"?"Contraseña cambiada":"PIN cambiado");secUI();return}
   LK.pend.pin=slot;LK.code=newRec();go("rec")}
 async function finishSetup(){
   go("busy",{msg:"Cifrando tus datos…"});const P=LK.pend;
-  const k={v:2,kid:await kidOf(DEK),pin:P.pin,rec:await slotFor(normRec(LK.code),PBK_REC,"rec"),bio:P.bio||null,fails:0,until:0};
+  const k={v:3,kid:await kidOf(DEK),pin:P.pin,rec:await recSlot(LK.code),bio:P.bio||null,fails:0,until:0,lp:now()};
   setKR(k);await flushEnc();
   if(ls.get(KENC)){ls.del(KEY);ls.del(KPIN)}
   hideLock();S.m=null;render();afterUnlock();toast(LK.flow==="migrate"?"Tus datos ya están cifrados":"Listo")}
@@ -1451,13 +1474,12 @@ $("lock").addEventListener("click",async e=>{
   else if(a==="bioSkip")go("pin");
   else if(a==="toPass")go("pass");else if(a==="toPin")go("pin",{first:""});
   else if(a==="cancel"){hideLock();}
-  else if(a==="recCopy"){try{await navigator.clipboard.writeText(LK.code);toast("Copiado")}catch(err){}}
   else if(a==="recSave")saveRecFile(LK.code);
-  else if(a==="recDone"){if(LK.flow==="newrec"){go("busy");const kk=KR();kk.rec=await slotFor(normRec(LK.code),PBK_REC,"rec");setKR(kk);hideLock();toast("Código nuevo guardado");secUI()}else finishSetup()}
+  else if(a==="recDone"){if(LK.flow==="newrec"){go("busy");const kk=KR();kk.rec=await recSlot(LK.code);setKR(kk);hideLock();toast("Código nuevo guardado");secUI()}else finishSetup()}
   else if(a==="bioGo")tryBio();
   else if(a==="toUpin")go("upin");else if(a==="toUpass")go("upass");else if(a==="toBio"){go("unlock");tryBio()}
-  else if(a==="toUrec")go("urec",{c:0});else if(a==="back")go(k.bio?"unlock":k.pin.k==="pass"?"upass":"upin");
-  else if(a==="wipe"){if(!LK.c){LK.c=1;lkRender();return}for(const x of[KENC,KKEYS,KEY,KPIN])ls.del(x);tok.del();DEK=null;D=EMPTY();S.m=null;render();startSetup("setup")}
+  else if(a==="toUrec")go("urec",{c:0});else if(a==="back")go(lockView(k));
+  else if(a==="wipe"){if(!LK.c){LK.c=1;lkRender();return}for(const x of[KENC,KKEYS,KEY,KPIN])ls.del(x);tok.del();try{indexedDB.deleteDatabase("gastos-k")}catch(err){}DEK=null;D=EMPTY();S.m=null;render();startSetup("setup")}
   else if(a==="oldForgot"){if(!LK.c){LK.c=1;lkRender();return}ls.del(KEY);ls.del(KPIN);tok.del();D=EMPTY();S.m=null;render();startSetup("setup")}
 });
 $("lock").addEventListener("change",e=>{if(e.target.id==="lkOk")$("lkDone").disabled=!e.target.checked});
@@ -1468,20 +1490,21 @@ $("lock").addEventListener("submit",e=>{e.preventDefault();const p1=$("lkP1").va
 addEventListener("keydown",e=>{if(!isLocked()||!["old","pin","upin"].includes(LK.v))return;if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==="Backspace")padKey("del")});
 
 /* bloquear: guarda, borra la clave y los datos de la memoria */
-async function lockNow(){const k=KR();if(!k)return;if(isLocked()&&LK.v!=="busy")return;await flushEnc();DEK=null;D=EMPTY();
-  for(const o of document.querySelectorAll(".ov.open"))close(o.id);S.sel=null;S.day=null;render();go(k.bio?"unlock":k.pin.k==="pass"?"upass":"upin",{flow:"",c:0})}
+async function lockNow(){const k=KR();if(!k)return;if(isLocked()&&LK.v!=="busy")return;await flushEnc();await saveTok();DEK=null;TOK=null;D=EMPTY();
+  for(const o of document.querySelectorAll(".ov.open"))close(o.id);S.sel=null;S.day=null;render();go(lockView(k),{flow:"",c:0})}
 function lock(mode){if(mode==="unlock")return lockNow()}
 const lockAfter=()=>{const v=+(localStorage.getItem(KLOCKT)??60000);return isFinite(v)?v:60000};
 let hiddenAt=0,picking=false;
 document.addEventListener("click",e=>{if(e.target.closest('input[type=file],label[for="iF"],label[for="sImp"]'))picking=true},true);
 addEventListener("focus",()=>setTimeout(()=>{picking=false},1500));
 document.addEventListener("change",e=>{if(e.target.type==="file")picking=false},true);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=now();flushEnc()}else if(hiddenAt&&KR()&&DEK&&!picking&&!inPrompt&&now()-hiddenAt>=Math.max(lockAfter(),1000))lockNow()});
-addEventListener("pagehide",()=>{flushEnc()});
+const curtain=on=>document.documentElement.classList.toggle("curtain",on);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=now();if(!picking&&!inPrompt)curtain(true);flushEnc()}else{if(hiddenAt&&KR()&&DEK&&!picking&&!inPrompt&&now()-hiddenAt>=Math.max(lockAfter(),1000))lockNow();curtain(false)}});
+addEventListener("pagehide",()=>{curtain(true);flushEnc()});addEventListener("pageshow",()=>curtain(false));
 
 /* ---------- Ajustes → Seguridad ---------- */
 async function secUI(){const k=KR(),box=$("secBox");if(!box)return;if(!k){box.innerHTML="";return}
-  const av=await bioAvail(),B=bioName(),la=lockAfter(),bk=localStorage.getItem(KBKENC)!=="0";
+  const av=await bioAvail(),B=bioName(),la=lockAfter();
   const row=(l,r)=>`<div class="srow"><span>${l}</span>${r}</div>`;
   const tg=(id,on,dis)=>`<label class="sw2"><input type="checkbox" id="${id}" ${on?"checked":""} ${dis?"disabled":""}><i></i></label>`;
   box.innerHTML=(av||k.bio?row(esc(B),tg("secBio",!!k.bio)):"")+
@@ -1489,33 +1512,43 @@ async function secUI(){const k=KR(),box=$("secBox");if(!box)return;if(!k){box.in
     row("Usar contraseña en vez de PIN",tg("secPass",k.pin.k==="pass"))+
     `<div class="srow stk"><span>Bloquear al salir</span><div class="seg" id="secLa">${[[0,"Ya"],[60000,"1 min"],[300000,"5 min"],[900000,"15 min"]].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${la===v}">${l}</button>`).join("")}</div></div>`+
     row("Código de recuperación",`<button type="button" class="lnk" id="secRec">Nuevo ›</button>`)+
-    row("Copia de seguridad cifrada",tg("secBk",bk))+
-    row("Datos cifrados en este dispositivo",`<span class="pos" style="display:inline-flex;gap:6px;align-items:center">${ICON_LK.replace('width="22" height="22"','width="16" height="16"')} Sí</span>`)}
+    `<div class="srow stk"><span>Pedir el PIN aunque uses ${esc(B)}</span><div class="seg" id="secPe">${[[0,"Nunca"],[86400000,"Cada día"],[604800000,"Cada semana"]].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${pinEvery()===v}">${l}</button>`).join("")}</div></div>`+
+    row("Copia sin cifrar",`<button type="button" class="lnk" id="secPlain">${LK.plainC?"Confirmar exportación":"Exportar ›"}</button>`)+
+    row("Datos cifrados en este dispositivo",`<span class="pos" style="display:inline-flex;gap:6px;align-items:center">${ICON_LK.replace('width="22" height="22"','width="16" height="16"')} Sí</span>`)+
+    row("Versión",`<span class="status" style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace">${APPV} · ${await appPrint()}</span>`)}
+const APPV="10.2";let printC="";
+async function appPrint(){if(printC)return printC;const sc=[...document.scripts].filter(x=>!x.src).pop();printC=[...new Uint8Array(await crypto.subtle.digest("SHA-256",TE.encode(sc.textContent)))].slice(0,6).map(x=>x.toString(16).padStart(2,"0")).join("");return printC}
 $("ovS").addEventListener("click",async e=>{const t=e.target;
   if(t.closest("#secChg")){close("ovS");go(KR().pin.k==="pass"?"pass":"pin",{flow:"change",first:""})}
   else if(t.closest("#secRec")){close("ovS");go("rec",{flow:"newrec",code:newRec()})}
-  else{const b=t.closest("#secLa [data-v]");if(b){try{localStorage.setItem(KLOCKT,b.dataset.v)}catch(err){}secUI()}}});
+  else if(t.closest("#secPlain")){if(!LK.plainC){LK.plainC=1;secUI();setTimeout(()=>{LK.plainC=0},6000);return}LK.plainC=0;exportData(true);secUI()}
+  else{const b=t.closest("#secLa [data-v]");if(b){try{localStorage.setItem(KLOCKT,b.dataset.v)}catch(err){}secUI();return}
+    const c=t.closest("#secPe [data-v]");if(c){try{localStorage.setItem(KPINEV,c.dataset.v)}catch(err){}secUI()}}});
 $("ovS").addEventListener("change",async e=>{const t=e.target,k=KR();
   if(t.id==="secBio"){if(t.checked){t.disabled=true;try{k.bio=await bioCreate();setKR(k);toast(`${bioName()} activado`)}catch(err){t.checked=false;toast(err&&err.message==="noprf"?`${bioName()} no está disponible aquí`:"No se activó")}t.disabled=false}else{k.bio=null;setKR(k)}}
   else if(t.id==="secPass"){close("ovS");go(t.checked?"pass":"pin",{flow:"change",first:""})}
-  else if(t.id==="secBk"){try{localStorage.setItem(KBKENC,t.checked?"1":"0")}catch(err){}}});
+});
 
 /* ---------- cifrado de copias y de Drive ---------- */
-async function packEnc(){const k=KR();const box=await seal(DEK,TE.encode(JSON.stringify({movs:D.movs,cfg:D.cfg})));return{app:"gastos",v:2,kid:k.kid,enc:box,keys:{pin:k.pin,rec:k.rec}}}
+async function packEnc(){const k=KR();const box=await seal(DEK,TE.encode(pad(JSON.stringify({movs:D.movs,cfg:D.cfg}))));return{app:"gastos",v:3,kid:k.kid,enc:box,keys:{rec:k.rec}}}
 /* abre un paquete cifrado: con la clave de este dispositivo si es la misma; si no, pide el PIN o la contraseña de esos datos */
 async function unpackEnc(j,ask){
   if(j.kid===KR().kid&&DEK)return{data:JSON.parse(TD.decode(await unseal(DEK,j.enc))),raw:DEK};
-  let msg="";for(;;){const s=await askSecret(ask,j.keys&&j.keys.pin&&j.keys.pin.k==="pass",msg);if(s===null)return null;
-    try{const raw=await openSlot(s,j.keys.pin);return{data:JSON.parse(TD.decode(await unseal(raw,j.enc))),raw,secret:s}}catch(e){msg="No es correcto"}}}
+  let msg="";for(;;){const s=await askSecret(ask,true,msg);if(s===null)return null;
+    try{const raw=await openSlot(normRec(s),j.keys.rec);return{data:JSON.parse(TD.decode(await unseal(raw,j.enc))),raw}}catch(e){msg="No es correcto"}}}
 let pwRes=null;
-function askSecret(title,isPass,msg){return new Promise(r=>{pwRes=r;$("pwT").textContent=title;const i=$("pwIn");i.value="";i.inputMode=isPass?"text":"numeric";$("pwM").textContent=msg||"";open("ovPw");setTimeout(()=>i.focus(),80)})}
+function askSecret(title,isPass,msg){return new Promise(r=>{pwRes=r;$("pwT").textContent=title;const i=$("pwIn");i.value="";i.type="text";i.autocapitalize="characters";i.spellcheck=false;i.placeholder="XXXX-XXXX-XXXX-XXXX";i.inputMode="text";$("pwM").textContent=msg||"";open("ovPw");setTimeout(()=>i.focus(),80)})}
 $("fPw").addEventListener("submit",e=>{e.preventDefault();const r=pwRes,v=$("pwIn").value;if(!r||!v)return;pwRes=null;close("ovPw");r(v)});
 $("pwX").onclick=()=>{const r=pwRes;pwRes=null;close("ovPw");if(r)r(null)};
 /* otro dispositivo subió los datos con su propia clave: se adopta esa clave para que todos usen la misma */
-async function adoptKey(raw,secret,keys){const k=KR();k.kid=await kidOf(raw);DEK=raw;
-  const hadBio=!!k.bio;k.pin=await slotFor(secret,PBK_PIN,keys.pin.k||"pin",raw);k.rec=keys.rec;k.bio=null;setKR(k);await flushEnc();
-  adoptMsg=`Datos unidos con tu otro dispositivo: ahora se abre con su ${keys.pin.k==="pass"?"contraseña":"PIN"}${hadBio?`. Vuelve a activar ${bioName()} en Ajustes → Seguridad`:""}.`;S.m=null}
+async function adoptKey(raw,keys){const k=KR();k.kid=await kidOf(raw);DEK=raw;
+  const hadBio=!!k.bio;k.pin=null;k.rec=keys.rec;k.bio=null;setKR(k);await flushEnc();await saveTok();
+  adoptMsg=`Datos unidos con tu otro dispositivo${hadBio?`. Vuelve a activar ${bioName()} en Ajustes → Seguridad`:""}`;S.m=null;adoptPin=true}
+let adoptPin=false;
 let adoptMsg="";
+
+async function saveTok(){if(DEK&&TOK){const b=await seal(DEK,TE.encode(JSON.stringify(TOK)));ls.set(KTOKE,b)}}
+async function loadTok(){const b=ls.get(KTOKE);if(!b||!DEK||TOK)return saveTok();try{const v=JSON.parse(TD.decode(await unseal(DEK,b)));if(v&&v.exp>now())TOK=v}catch(e){}}
 $("sLock").onclick=()=>{close("ovS");lockNow()};
 
 
@@ -1978,8 +2011,8 @@ $("aClose").onclick=()=>{close("ovA");render()};
 
 /* ================= v9: filters and order ================= */
 const FDEF=()=>({t:"",c:[],min:"",max:"",wd:[],a:[],rev:0,dev:0,nota:0,shop:"",s:"new"});
-let F=(()=>{try{return {...FDEF(),...JSON.parse(localStorage.getItem("gastos.filt")||"{}")}}catch(e){return FDEF()}})();
-const fSave=()=>{try{localStorage.setItem("gastos.filt",JSON.stringify({...F,shop:""}))}catch(e){}};
+let F=(()=>{try{localStorage.removeItem("gastos.filt");return {...FDEF(),...JSON.parse(sessionStorage.getItem("gastos.filt")||"{}")}}catch(e){return FDEF()}})();
+const fSave=()=>{try{sessionStorage.setItem("gastos.filt",JSON.stringify(F))}catch(e){}};
 const fCount=()=>(F.t?1:0)+(F.c.length?1:0)+(F.min!==""||F.max!==""?1:0)+(F.wd.length?1:0)+(F.a.length?1:0)+F.rev+F.dev+F.nota+(F.shop?1:0);
 const SHOPX=/^(PAGO BIZUM A|BIZUM A FAVOR DE|BIZUM A|COMPRA EN|COMPRA|PAGO MOVIL EN|PAGO EN|TRANSACCION CONTACTLESS EN|TRANSFERENCIA INMEDIATA A FAVOR DE|TRANSFERENCIA A FAVOR DE|TRANSFERENCIA A|RECIBO|TARJ\.?)\s+/;
 function shopKey(x){let u=norm(x.desc||x.cat).replace(/[^A-Z0-9&' ]/g," ").replace(/\s+/g," ").trim();const pre=(u.match(SHOPX)||[""])[0].trim();u=u.replace(SHOPX,"").replace(/\S*\d\S*/g,"").replace(/\s+/g," ").trim();const w=u.split(" ").filter(Boolean);const k=w.slice(0,pre.includes("BIZUM")||pre.includes("TRANSFERENCIA")||/^(EL|LA|LOS|LAS|THE|LE|DE)$/.test(w[0])?3:2).join(" ")||u||"—";return (pre.includes("BIZUM")?"BIZUM A ":"")+k}
@@ -2200,6 +2233,9 @@ $("banA").onclick=()=>openMov(null);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")for(const o of document.querySelectorAll(".ov.open"))close(o.id)});
 for(const o of document.querySelectorAll(".ov"))o.addEventListener("click",e=>{if(e.target===o)close(o.id)});
 /* red de seguridad: si no queda ninguna ventana abierta, la página nunca se queda bloqueada */
+/* iPhone: con el teclado abierto, la ventana se ajusta a la parte visible y al cerrarlo vuelve a su sitio */
+if(window.visualViewport){const vv=visualViewport,fit=()=>{const r=document.documentElement.style;r.setProperty("--vvh",vv.height+"px");r.setProperty("--vvt",vv.offsetTop+"px")};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
+document.addEventListener("focusout",e=>{if(e.target.closest&&e.target.closest(".ov")&&document.documentElement.classList.contains("lockscroll"))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest(".ov"))scrollTo(0,scrollY)},50)});
 const ovMO=new MutationObserver(ovSync);for(const o of document.querySelectorAll(".ov,#lock"))ovMO.observe(o,{attributes:true,attributeFilter:["class"]});
 addEventListener("pageshow",ovSync);document.addEventListener("visibilitychange",ovSync);
 let instEvt=null;
@@ -2210,14 +2246,16 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").then(r=
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 /* ================= boot ================= */
-handleRedirect();
-ls.del(KTOK);render();
+const backFromGoogle=handleRedirect();
+ls.del(KTOK);ssDel("gastos.rk");localStorage.removeItem("gastos.bkEnc");
+{const dv=ls.get(KDRV);if(dv&&dv.hint&&String(dv.hint).includes("@")){delete dv.hint;ls.set(KDRV,dv)}}
+render();
 (async()=>{
-  let rk=null;try{rk=JSON.parse(ssGet("gastos.rk")||"null")}catch(e){}ssDel("gastos.rk");
   const k=KR();
   if(k){
-    if(rk&&now()-rk.t<120000){try{DEK=ub64(rk.k);await loadEnc();S.m=null;render();afterUnlock();return}catch(e){DEK=null;D=EMPTY()}}
-    LK={v:"unlock",flow:""};go(k.bio?"unlock":k.pin.k==="pass"?"upass":"upin");
+    const dv=ls.get(KDRV)||{},exp=+(localStorage.getItem(KTOKX)||0),f=+ssGet("gastos.silentFail")||0;
+    if(!backFromGoogle&&!TOK&&dv.cid&&dv.auto!==false&&dv.hint&&navigator.onLine&&exp<now()+60000&&now()-f>1800000){login(true);return}
+    LK={v:"unlock",flow:""};go(lockView(k));
   }else if(ls.get(KPIN))go("old",{flow:"migrate",c:0});
   else{const old=ls.get(KEY);if(old)D=old;await startSetup("setup")}
 })();
