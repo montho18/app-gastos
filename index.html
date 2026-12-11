@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16191c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-a7/cglT9vhttG+5+eRrTnGkuNaB42t2vfzgwDkfG3nw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-bqs1pIMgKyZScbrfJzU7LMOwimx56sn9qD5Pr5Mmvug='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gastos">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -401,6 +401,10 @@ html{touch-action:manipulation}
 
 html.curtain body>*:not(#lock){visibility:hidden!important}
 html.curtain body{background:var(--bg)}
+
+html.locked body>*:not(#lock):not(.sbar):not(#toast){display:none!important}
+html.locked,html.locked body{height:100%;overflow:hidden}
+#lock{height:100%;min-height:100dvh}
 </style>
 </head>
 <body>
@@ -626,7 +630,8 @@ html.curtain body{background:var(--bg)}
   <div class="seg" role="group" id="geRit"><button type="button" data-v="auto">Automático</button><button type="button" data-v="fijo">Fijo</button></div>
   <div id="geFijoW"><label for="geFijo">Euros al mes</label><input id="geFijo" inputmode="decimal"></div>
   <p class="note" id="geRitN"></p>
-  <label class="chk"><input type="checkbox" id="gePad"> Si no llego a un plazo, lo adelantan mis padres y llevo la cuenta de lo que les devuelvo</label>
+  <label class="chk"><input type="checkbox" id="gePad"> <span>Si no llego a un plazo, alguien me lo adelanta</span></label>
+  <div id="geQW"><label for="geQ">¿Quién?</label><input id="geQ" maxlength="40" autocomplete="off"></div>
   <div class="acts"><button type="button" class="ghost" id="geDel" style="margin-right:auto">Eliminar</button><button type="button" class="ghost" id="geCancel">Cancelar</button><button class="pri">Guardar</button></div>
 </form></div>
 
@@ -884,7 +889,11 @@ $("vG").onclick=()=>setV("gasto");$("vI").onclick=()=>setV("ingreso");
 let toastT,undoFn=null;
 function toast(msg,undo){$("tMsg").textContent=msg;undoFn=undo||null;$("tUndo").style.display=undo?"":"none";$("toast").classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("show"),6000)}
 $("tUndo").onclick=()=>{const f=undoFn;undoFn=null;$("toast").classList.remove("show");if(f)f()};
-const ovSync=()=>document.documentElement.classList.toggle("lockscroll",!!document.querySelector(".ov.open,#lock.open"));
+let lockY=0;
+const ovSync=()=>{const h=document.documentElement,lk=!!document.querySelector("#lock.open");h.classList.toggle("lockscroll",lk||!!document.querySelector(".ov.open"));
+  /* con el bloqueo puesto no queda nada detrás: la página se recoge y vuelve a su sitio al desbloquear */
+  if(lk&&!h.classList.contains("locked")){lockY=scrollY;h.classList.add("locked");scrollTo(0,0)}
+  else if(!lk&&h.classList.contains("locked")){h.classList.remove("locked");const y=lockY;requestAnimationFrame(()=>scrollTo(0,y))}};
 const open=id=>{$(id).classList.add("open");ovSync()},close=id=>{$(id).classList.remove("open");ovSync();if(id==="ovPw"&&pwRes){const r=pwRes;pwRes=null;r(null)}};
 
 /* ---- movement ---- */
@@ -1204,14 +1213,28 @@ function cleanJSON(v,d=0){if(d>6)return undefined;if(Array.isArray(v))return v.s
   if(v&&typeof v==="object"){const o={};for(const[k,x]of Object.entries(v)){if(BADK.has(k)||k.length>80)continue;const c=cleanJSON(x,d+1);if(c!==undefined)o[k]=c}return o}
   if(typeof v==="string")return v.slice(0,500);if(typeof v==="number")return isFinite(v)?v:undefined;if(typeof v==="boolean"||v===null)return v;return undefined}
 function cleanCfg(c){c=cleanJSON(c)||{};const o={};
-  for(const k of["catdef","presupuestos","accounts","rem","mig","extra"])if(c[k]&&typeof c[k]==="object"&&!Array.isArray(c[k]))o[k]=c[k];
+  for(const k of["catdef","presupuestos","accounts","rem","mig","extra","ku","fmts"])if(c[k]&&typeof c[k]==="object"&&!Array.isArray(c[k]))o[k]=c[k];
   for(const k of["reglas","goals"])if(Array.isArray(c[k]))o[k]=c[k];
   if(o.reglas)o.reglas=o.reglas.filter(r=>r&&typeof r.t==="string"&&r.t&&typeof r.cat==="string"&&["gasto","ingreso","ahorro","interno"].includes(r.tipo));
+  if(o.ku)o.ku=Object.fromEntries(Object.entries(o.ku).filter(([k,v])=>typeof v==="number"&&v>=0&&v<1e14));
+  const dc=str(c.devcat,60);if(dc)o.devcat=dc;
   const ti=str(c.titular,80);if(ti!==undefined)o.titular=ti;o.u=fin(c.u,1e14)||0;return o}
+/* cada ajuste guarda cuándo cambió; al unir dos dispositivos gana el más reciente de cada uno, no el archivo entero */
+let cfgSnap={},snapOf=null;
+const cfgKeys=c=>Object.keys(c).filter(k=>k!=="u"&&k!=="ku");
+function snapCfg(){cfgSnap={};snapOf=D.cfg;for(const k of cfgKeys(D.cfg))cfgSnap[k]=JSON.stringify(D.cfg[k])}
+function stampCfg(){const c=D.cfg;if(snapOf!==c){snapCfg();return}const ku=c.ku=c.ku&&typeof c.ku==="object"?c.ku:{},t=now();let ch=false;
+  for(const k of new Set([...cfgKeys(c),...Object.keys(cfgSnap)])){const j=k in c?JSON.stringify(c[k]):undefined;if(j!==cfgSnap[k]){ku[k]=t;ch=true;if(j===undefined)delete cfgSnap[k];else cfgSnap[k]=j}}
+  if(ch)c.u=Math.max(c.u||0,t)}
+function mergeCfg(rc){stampCfg();const L=D.cfg,lk=L.ku||{},rk=rc.ku||{},out={...L},ku={...lk};
+  for(const k of new Set([...cfgKeys(L),...cfgKeys(rc),...Object.keys(lk),...Object.keys(rk)])){if(k==="u"||k==="ku")continue;
+    const tl=lk[k]??(k in L?L.u||0:0),tr=rk[k]??(k in rc?rc.u||0:0);
+    if(tr>tl){if(k in rc)out[k]=rc[k];else delete out[k];ku[k]=tr}}
+  out.ku=ku;out.u=Math.max(L.u||0,rc.u||0);D.cfg={...EMPTY().cfg,...out};snapCfg()}
 function mergeInto(src){
   let n=0;if(!src||typeof src!=="object")return 0;const sm=src.movs&&typeof src.movs==="object"?src.movs:{};
   for(const id of Object.keys(sm)){const r=cleanMov(id,sm[id]);if(!r)continue;const l=Object.prototype.hasOwnProperty.call(D.movs,id)?D.movs[id]:null;if(!l||(r.u||0)>(l.u||0)){D.movs[id]=r;n++}}
-  if(src.cfg&&typeof src.cfg==="object"){const c=cleanCfg(src.cfg);if((c.u||0)>(D.cfg.u||0))D.cfg={...EMPTY().cfg,...c}}
+  if(src.cfg&&typeof src.cfg==="object")mergeCfg(cleanCfg(src.cfg));
   return n;
 }
 $("sExp").onclick=exportData;
@@ -1356,8 +1379,8 @@ const normRec=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const pad=j=>j+" ".repeat((32768-j.length%32768)%32768);
 function flushEnc(){clearTimeout(encT);if(!DEK)return encQ;const raw=DEK,snap=pad(JSON.stringify(D));
   encQ=encQ.then(async()=>{const k=KR();if(!k)return;const box=await seal(raw,TE.encode(snap));if(!ls.set(KENC,{v:2,kid:k.kid,...box}))toast("No se pudo guardar en este dispositivo.")}).catch(()=>{});return encQ}
-function persist(){D.dirty=true;clearTimeout(encT);if(DEK)encT=setTimeout(flushEnc,200);scheduleSync()}
-async function loadEnc(){const e=ls.get(KENC);if(!e){D=EMPTY();return}const j=JSON.parse(TD.decode(await unseal(DEK,e)));D={...EMPTY(),...j,cfg:{...EMPTY().cfg,...(j.cfg||{})},movs:j.movs||{}}}
+function persist(){stampCfg();D.dirty=true;clearTimeout(encT);if(DEK)encT=setTimeout(flushEnc,200);scheduleSync()}
+async function loadEnc(){const e=ls.get(KENC);if(!e){D=EMPTY();snapCfg();return}const j=JSON.parse(TD.decode(await unseal(DEK,e)));D={...EMPTY(),...j,cfg:{...EMPTY().cfg,...(j.cfg||{})},movs:j.movs||{}};snapCfg()}
 
 /* biometría con llave de acceso (WebAuthn + PRF): el secreto solo sale tras Face ID / huella / Windows Hello */
 const UA=navigator.userAgent;
@@ -1516,7 +1539,7 @@ async function secUI(){const k=KR(),box=$("secBox");if(!box)return;if(!k){box.in
     row("Copia sin cifrar",`<button type="button" class="lnk" id="secPlain">${LK.plainC?"Confirmar exportación":"Exportar ›"}</button>`)+
     row("Datos cifrados en este dispositivo",`<span class="pos" style="display:inline-flex;gap:6px;align-items:center">${ICON_LK.replace('width="22" height="22"','width="16" height="16"')} Sí</span>`)+
     row("Versión",`<span class="status" style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace">${APPV} · ${await appPrint()}</span>`)}
-const APPV="10.2";let printC="";
+const APPV="10.3";let printC="";
 async function appPrint(){if(printC)return printC;const sc=[...document.scripts].filter(x=>!x.src).pop();printC=[...new Uint8Array(await crypto.subtle.digest("SHA-256",TE.encode(sc.textContent)))].slice(0,6).map(x=>x.toString(16).padStart(2,"0")).join("");return printC}
 $("ovS").addEventListener("click",async e=>{const t=e.target;
   if(t.closest("#secChg")){close("ovS");go(KR().pin.k==="pass"?"pass":"pin",{flow:"change",first:""})}
@@ -1530,7 +1553,7 @@ $("ovS").addEventListener("change",async e=>{const t=e.target,k=KR();
 });
 
 /* ---------- cifrado de copias y de Drive ---------- */
-async function packEnc(){const k=KR();const box=await seal(DEK,TE.encode(pad(JSON.stringify({movs:D.movs,cfg:D.cfg}))));return{app:"gastos",v:3,kid:k.kid,enc:box,keys:{rec:k.rec}}}
+async function packEnc(){stampCfg();const k=KR();const box=await seal(DEK,TE.encode(pad(JSON.stringify({movs:D.movs,cfg:D.cfg}))));return{app:"gastos",v:3,kid:k.kid,enc:box,keys:{rec:k.rec}}}
 /* abre un paquete cifrado: con la clave de este dispositivo si es la misma; si no, pide el PIN o la contraseña de esos datos */
 async function unpackEnc(j,ask){
   if(j.kid===KR().kid&&DEK)return{data:JSON.parse(TD.decode(await unseal(DEK,j.enc))),raw:DEK};
@@ -1583,7 +1606,7 @@ function migRules91(){const m=D.cfg.mig=D.cfg.mig||{};if(m.r91)return;m.r91=1;if
   for(const y of all()){if(y.src==="manual")continue;if(!(y.rev||(y.tipo==="gasto"&&y.cat==="Otros")||(y.tipo==="ingreso"&&y.cat==="Otros ingresos")))continue;const r=ruleFor(y);if(!r||(r.tipo===y.tipo&&r.cat===y.cat&&!y.rev))continue;
     const a=Math.abs(y.imp),neg=(r.tipo==="gasto"||r.tipo==="ahorro")&&bankSign(y)>0;D.movs[y.id]={...y,tipo:r.tipo,cat:r.cat,imp:neg?-a:a,rev:false,u:now()};n++}
   if(n)persist()}
-function ensureCats(){
+function ensureCats(){migAdel();
   if(D.cfg.catdef){migRules91();const m=D.cfg.mig=D.cfg.mig||{};for(const[n,c]of NEWCATS)if(!m[n]){const L=D.cfg.catdef.gasto=D.cfg.catdef.gasto||[];if(!L.some(x=>x.n===n)){const i=L.findIndex(x=>x.n==="Bizum enviados"||x.n==="Otros");L.splice(i<0?L.length:i,0,{n,c})}m[n]=1}return}
   D.cfg.mig=Object.fromEntries(NEWCATS.map(([n])=>[n,1]));
   const cd={};
@@ -1751,7 +1774,13 @@ function trends(){
 $("trP").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){trMode=b.dataset.t;trends()}});
 
 /* ================= v7: goals ================= */
-const DEVCAT="Devolución a mis padres";
+const DEVCAT_D="Devolución de adelanto";
+const devCat=q=>D.cfg.devcat||(q?"Devolución a "+q:DEVCAT_D);
+const advWho=()=>{const s=new Set(GL().filter(g=>g.adel).map(g=>(g.quien||"").trim()).filter(Boolean));return s.size===1?[...s][0]:""};
+const advTitle=()=>{const q=advWho();return q?"Devolver a "+q:"Por devolver"};
+/* datos de versiones anteriores: claves antiguas de los objetivos y nombre de la categoría de devolución */
+function migAdel(){const c=D.cfg;for(const g of(c.goals||[])){if(!g||typeof g!=="object")continue;if("padres"in g){g.adel=!!g.padres;delete g.padres}for(const p of(g.plazos||[]))if(p&&"padres"in p){p.adv=+p.padres||0;delete p.padres}}
+  if(!c.devcat&&c.catdef&&Array.isArray(c.catdef.ahorro)){const x=c.catdef.ahorro.find(x=>x&&/^Devolución a /.test(x.n||""));if(x)c.devcat=x.n}}
 const GL=()=>D.cfg.goals||[];
 function salOf(x){if(x.sal!=null)return x.sal;const m=/^bk-\d{8}-\d+-(-?\d+)$/.exec(x.id||"");return m?+m[1]/100:null}
 function balEnd(upTo){
@@ -1770,7 +1799,7 @@ function autoRate(g){
 }
 function goalStat(g){
   const pl=(g.plazos||[]).filter(p=>p.f&&p.imp>0).sort((a,b)=>a.f.localeCompare(b.f)),un=pl.filter(p=>!p.paid);
-  let saved=g.src==="cuenta"?(balEnd(today())??0):ahorroSum(g.cat)-pl.filter(p=>p.paid).reduce((s,p)=>s+p.imp-(p.padres||0),0);
+  let saved=g.src==="cuenta"?(balEnd(today())??0):ahorroSum(g.cat)-pl.filter(p=>p.paid).reduce((s,p)=>s+p.imp-(p.adv||0),0);
   saved=Math.max(0,saved);
   const pend=un.reduce((s,p)=>s+p.imp,0),ar=autoRate(g),rate=g.ritmo!=null?g.ritmo:(ar??0);
   const t=today(),mo=f=>Math.max(0,(new Date(f+"T12:00")-new Date(t+"T12:00"))/864e5/30.4375);
@@ -1795,9 +1824,9 @@ function renderGoals(){
   $("gT").textContent="Objetivos";
   const act=GL().filter(g=>!g.done),done=GL().filter(g=>g.done);
   let h=`<div class="ml" style="padding-left:2px">En curso</div>`+(act.length?act.map(goalCard).join(""):`<div class="gdash">Todavía no tienes objetivos. Pulsa «+ Nuevo» para crear el primero: la entrada de la vivienda, una moto, un coche…</div>`);
-  const adv=GL().reduce((a,g)=>a+(g.plazos||[]).reduce((b,p)=>b+(p.paid&&p.padres||0),0),0);
-  if(adv>0){const dev=all().filter(x=>x.cat===DEVCAT).reduce((a,x)=>a+Math.abs(x.imp),0);h+=`<div class="gcard"><b style="font-size:17px">Devolver a mis padres</b><span class="big" style="font-size:24px;font-weight:700">${esc(eur0(dev))} <small style="font-size:15px;color:var(--mute);font-weight:500">de ${esc(eur0(adv))}</small></span><span class="gbar"><i style="width:${Math.min(100,dev/adv*100).toFixed(1)}%;background:var(--green)"></i></span><small class="status" style="margin:0">Sin intereses. Pon lo que les devuelvas en la categoría de ahorro «${DEVCAT}».</small></div>`}
-  else if(GL().some(g=>g.padres&&!g.done))h+=`<div class="gdash"><b>Devolver a mis padres</b></div>`;
+  const adv=GL().reduce((a,g)=>a+(g.plazos||[]).reduce((b,p)=>b+(p.paid&&p.adv||0),0),0);
+  if(adv>0){const DC=devCat(advWho()),dev=all().filter(x=>x.cat===DC).reduce((a,x)=>a+Math.abs(x.imp),0);h+=`<div class="gcard"><b style="font-size:17px">${esc(advTitle())}</b><span class="big" style="font-size:24px;font-weight:700">${esc(eur0(dev))} <small style="font-size:15px;color:var(--mute);font-weight:500">de ${esc(eur0(adv))}</small></span><span class="gbar"><i style="width:${Math.min(100,dev/adv*100).toFixed(1)}%;background:var(--green)"></i></span><small class="status" style="margin:0">Lo que devuelvas, en la categoría de ahorro «${esc(DC)}».</small></div>`}
+  else if(GL().some(g=>g.adel&&!g.done))h+=`<div class="gdash"><b>${esc(advTitle())}</b></div>`;
   if(done.length)h+=`<div class="ml" style="padding-left:2px">Cumplidos</div>`+done.map(goalCard).join("");
   $("gBody").innerHTML=h;
 }
@@ -1824,12 +1853,12 @@ function renderGoal(g){
   <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px"><span>${Math.round(pct)} %</span><span>${s.pend>s.saved?"Faltan "+esc(eur0(s.pend-s.saved)):"Cubierto"}</span></div>`;
   if(g.done)h+=`<div class="gok"><b>Objetivo cumplido</b></div>`;
   else if(!s.un.length)h+=`<div class="gok"><b>Todos los pagos están hechos.</b><br><button type="button" class="ghost" data-act="done" style="margin-top:8px">Marcar el objetivo como cumplido</button></div>`;
-  else if(s.fal>.5)h+=`<div class="galert"><b>Al ritmo actual no llegas a todos los pagos</b><br>${g.padres?"Tus padres tendrían que adelantarte":"Te faltarían"} unos <b>${esc(eur0(s.fal))}</b>.${isFinite(s.need)&&s.need>0?` Para cubrirlo todo tú, necesitarías unos <b>${esc(eur0(s.need))} al mes</b>.`:""}</div>`;
+  else if(s.fal>.5)h+=`<div class="galert"><b>Al ritmo actual no llegas a todos los pagos</b><br>${g.adel?(g.quien?`Habría que pedir a ${esc(g.quien)}`:"Habría que pedir prestados"):"Te faltarían"} unos <b>${esc(eur0(s.fal))}</b>.${isFinite(s.need)&&s.need>0?` Para cubrirlo todo tú, necesitarías unos <b>${esc(eur0(s.need))} al mes</b>.`:""}</div>`;
   else h+=`<div class="gok"><b>Al ritmo actual llegas a todos los pagos.</b></div>`;
   h+=`<div class="card" style="padding:14px;margin:12px 0;background:var(--soft)"><b>Saldo previsto</b>${goalChart(g,s)}</div>`;
   h+=s.pl.map((p,i)=>{const r=s.rows.find(x=>x.p===p);
-    let st=p.paid?`<span class="pos">Pagado${p.padres?` · tus padres pusieron ${esc(eur0(p.padres))}`:""}</span>`:r&&r.def>.5?`<span class="neg">Faltan ${esc(eur0(r.def))}</span>`:`<span class="pos">Cubierto</span>`;
-    let extra=p.paid?`<button type="button" class="ghost" data-act="unpay" data-i="${i}" style="min-height:36px;font-size:13px">Deshacer</button>`:payOpen===i?`<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">${g.padres?`<label style="flex:1;margin:0">Parte que pusieron tus padres (€)<input id="payPad" inputmode="decimal" value="${r&&r.def>.5?String(Math.round(r.def)):""}" placeholder="0"></label>`:""}<button type="button" class="pri" data-act="pay" data-i="${i}">Confirmar pago</button></div>`:`<button type="button" class="ghost" data-act="payask" data-i="${i}" style="min-height:36px;font-size:13px">Marcar pagado</button>`;
+    let st=p.paid?`<span class="pos">Pagado${p.adv?` · adelanto${g.quien?` de ${esc(g.quien)}`:""}: ${esc(eur0(p.adv))}`:""}</span>`:r&&r.def>.5?`<span class="neg">Faltan ${esc(eur0(r.def))}</span>`:`<span class="pos">Cubierto</span>`;
+    let extra=p.paid?`<button type="button" class="ghost" data-act="unpay" data-i="${i}" style="min-height:36px;font-size:13px">Deshacer</button>`:payOpen===i?`<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">${g.adel?`<label style="flex:1;margin:0">Parte adelantada${g.quien?` por ${esc(g.quien)}`:""} (€)<input id="payPad" inputmode="decimal" value="${r&&r.def>.5?String(Math.round(r.def)):""}" placeholder="0"></label>`:""}<button type="button" class="pri" data-act="pay" data-i="${i}">Confirmar pago</button></div>`:`<button type="button" class="ghost" data-act="payask" data-i="${i}" style="min-height:36px;font-size:13px">Marcar pagado</button>`;
     return `<div class="plz"><b>${s.pl.length>1?(i+1)+".º plazo · ":""}${esc(fds(p.f))}</b><b style="text-align:right">${esc(eur0(p.imp))}</b><small>${st}</small><span style="text-align:right">${extra}</span></div>`}).join("");
   h+=`<p class="note">Ritmo de ahorro: <b>${esc(eur0(s.rate))} al mes</b> (${g.ritmo!=null?"fijo":s.ar!=null?"automático, media de los últimos meses":"sin datos suficientes todavía"}). ${g.src==="cuenta"?"Saldo leído de tu último extracto importado.":""} Es una proyección para orientarte, no asesoramiento financiero.</p>`;
   $("gBody").innerHTML=h;
@@ -1840,8 +1869,8 @@ $("gBody").addEventListener("click",e=>{
   const a=b.dataset.act;
   if(a==="payask"){payOpen=i;renderGoal(g);return}
   if(a==="pay"||a==="unpay"){const pad=a==="pay"&&$("payPad")?Math.max(0,num($("payPad").value)||0):0;
-    setCfg(cf=>{const gg=cf.goals.find(x=>x.id===g.id),pp=gg.plazos.find(x=>x.f===p.f&&x.imp===p.imp&&!!x.paid===(a==="unpay"));if(pp){pp.paid=a==="pay";pp.padres=a==="pay"?pad:0}
-      if(pad>0){ensureCats();if(!cf.catdef.ahorro.some(x=>x.n===DEVCAT))cf.catdef.ahorro.push({n:DEVCAT,c:6})}});
+    setCfg(cf=>{const gg=cf.goals.find(x=>x.id===g.id),pp=gg.plazos.find(x=>x.f===p.f&&x.imp===p.imp&&!!x.paid===(a==="unpay"));if(pp){pp.paid=a==="pay";pp.adv=a==="pay"?pad:0}
+      if(pad>0){ensureCats();const dc=devCat(gg.quien);cf.devcat=dc;if(!cf.catdef.ahorro.some(x=>x.n===dc))cf.catdef.ahorro.push({n:dc,c:6})}});
     payOpen=null;renderGoal(GL().find(x=>x.id===g.id));return}
   if(a==="done"){setCfg(cf=>{cf.goals.find(x=>x.id===g.id).done=true});renderGoals()}
 });
@@ -1853,8 +1882,8 @@ $("gEdit").onclick=()=>openGE(gView);
 let ge=null;
 function openGE(id){
   const g=id&&GL().find(x=>x.id===id);
-  ge=g?JSON.parse(JSON.stringify(g)):{id:"g"+now().toString(36),name:"",src:"cuenta",cat:"",mode:"plazos",plazos:[{f:"",imp:0},{f:"",imp:0},{f:"",imp:0}],ritmo:null,padres:false,done:false};
-  $("geT").textContent=g?"Editar objetivo":"Nuevo objetivo";$("geName").value=ge.name;$("geFijo").value=ge.ritmo!=null?String(ge.ritmo).replace(".",","):"";$("gePad").checked=!!ge.padres;
+  ge=g?JSON.parse(JSON.stringify(g)):{id:"g"+now().toString(36),name:"",src:"cuenta",cat:"",mode:"plazos",plazos:[{f:"",imp:0},{f:"",imp:0},{f:"",imp:0}],ritmo:null,adel:false,done:false};
+  $("geT").textContent=g?"Editar objetivo":"Nuevo objetivo";$("geName").value=ge.name;$("geFijo").value=ge.ritmo!=null?String(ge.ritmo).replace(".",","):"";$("gePad").checked=!!ge.adel;$("geQ").value=ge.quien||"";$("geQW").style.display=ge.adel?"":"none";
   $("geDel").style.display=g?"":"none";$("geDel").textContent="Eliminar";$("geCalc").open=false;
   renderGE();open("ovGE");
 }
@@ -1884,13 +1913,14 @@ $("geCat").addEventListener("change",e=>{ge.cat=e.target.value});
 $("geCalcGo").onclick=()=>{geRead();const ini=$("geIni").value,ms=$("geMs").value.split(/[^\d]+/).filter(Boolean).map(Number);if(!ini||!ms.length){toast("Pon la fecha de inicio y los meses, por ejemplo 6, 9, 12.");return}
   ge.plazos=ms.map((m,i)=>{const d=new Date(ini+"T12:00");d.setMonth(d.getMonth()+m);return{f:iso(d),imp:(ge.plazos[i]||ge.plazos[ge.plazos.length-1]||{}).imp||0}});renderGE()};
 $("geCancel").onclick=()=>close("ovGE");
+$("gePad").addEventListener("change",e=>{$("geQW").style.display=e.target.checked?"":"none";if(e.target.checked)setTimeout(()=>$("geQ").focus(),50)});
 $("geDel").onclick=()=>{if($("geDel").dataset.c!=="1"){$("geDel").dataset.c="1";$("geDel").textContent="¿Seguro? Pulsa otra vez";return}$("geDel").dataset.c="";setCfg(cf=>{cf.goals=(cf.goals||[]).filter(x=>x.id!==ge.id)});close("ovGE");gView=null;renderGoals()};
 $("fGE").addEventListener("submit",e=>{e.preventDefault();geRead();
   ge.name=$("geName").value.trim();if(!ge.name){$("geName").focus();return}
   const pl=ge.plazos.filter(p=>p.f&&p.imp>0);if(!pl.length){toast("Pon al menos un pago con fecha e importe.");return}
   if(ge.src==="ahorro"){if(ge.cat==="__new")ge.cat=ge.name;if(!ge.cat){toast("Elige la categoría de ahorro del objetivo.");$("geCat").focus();return}}
   if(ge._fijo){const v=num($("geFijo").value);if(!isFinite(v)||v<0){toast("Pon cuánto ahorras al mes.");$("geFijo").focus();return}ge.ritmo=v}else ge.ritmo=null;
-  ge.padres=$("gePad").checked;ge.plazos=pl;delete ge._fijo;
+  ge.adel=$("gePad").checked;{const q=$("geQ").value.trim().slice(0,40);if(ge.adel&&q)ge.quien=q;else delete ge.quien}ge.plazos=pl;delete ge._fijo;
   const g={...ge};
   setCfg(cf=>{cf.goals=cf.goals||[];ensureCats();if(g.src==="ahorro"&&!cf.catdef.ahorro.some(x=>x.n===g.cat))cf.catdef.ahorro.push({n:g.cat,c:5});const i=cf.goals.findIndex(x=>x.id===g.id);if(i>=0)cf.goals[i]=g;else cf.goals.push(g)});
   close("ovGE");gView=g.id;open("ovG");renderGoals();toast("Objetivo guardado");
