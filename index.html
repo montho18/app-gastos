@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16191c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-mgD7/jfhthA0mIkoRzr1wlLRtnqOKBulZMMKj4SK4K0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-v7LKx7WBebUdAvVS0V+k/5jTzEK9PGXxd00+OUL0veA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gastos">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -462,6 +462,17 @@ html.locked,html.locked body{height:100%;overflow:hidden}
 .sfr .sfa{border:0;background:none;color:var(--ink);text-align:left;font-size:16px;padding:4px 0;min-height:44px;display:flex;flex-direction:column;min-width:0}
 .sfr .sfa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sfr .sfa small{color:var(--mute);font-size:13px}
 .sfr.on .sfa span{font-weight:700}.sfadd{padding:0;margin-top:4px}
+
+.ijn{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;background:var(--soft)}
+.ijh{display:flex;align-items:center;gap:10px}.ijh b{flex:1;font-size:16px}.ijh .ftog{margin:0;border:0;padding:0;min-height:44px}
+.ijp{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ijp>input{grid-row:1/3;width:20px;height:20px;align-self:center}
+.ijr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-width:0}
+.ijr .d{display:flex;flex-direction:column;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ijr small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+
+#pwNo{margin-top:10px;text-align:center}#pwNoX{text-align:left;display:flex;flex-direction:column;gap:10px}#pwNoX[hidden]{display:none}
+.pwo{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.pwo small{color:var(--mute);font-size:14px;line-height:1.4}
+.pwo.neg{border-color:var(--red)}.negb{color:var(--red);border-color:var(--red);width:100%}.pwo .acts{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -725,6 +736,13 @@ html.locked,html.locked body{height:100%;overflow:hidden}
   <input id="pwIn" type="password" autocomplete="off" aria-labelledby="pwT">
   <p class="status neg" id="pwM"></p>
   <div class="acts"><button type="button" class="ghost" id="pwX">Cancelar</button><button class="pri">Abrir</button></div>
+  <div id="pwNo" hidden><button type="button" class="lnk" id="pwNoB">No tengo el código</button>
+    <div id="pwNoX" hidden><div class="flab">No tengo el código</div>
+      <div class="pwo"><b>Crear uno nuevo en tu otro dispositivo</b><small>Ajustes → Seguridad → Código de recuperación → Nuevo ›</small></div>
+      <div class="pwo neg"><b>Empezar de cero en Drive</b><small>Lo que hay en Drive se sustituye por los datos de este dispositivo.</small>
+        <div id="pwZ1"><button type="button" class="ghost negb" id="pwZero">Empezar de cero</button></div>
+        <div id="pwZ2" hidden><b>¿Seguro? Lo que hay en Drive se perderá</b><div class="acts"><button type="button" class="ghost" id="pwZc">Cancelar</button><button type="button" class="pri danger" id="pwZok">Sí, borrar Drive</button></div></div></div>
+    </div></div>
 </form></div>
 
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Deshacer</button></div>
@@ -1411,21 +1429,41 @@ const fill=p=>p.filter(x=>{const l=D.movs[x.id];return l&&!l.del&&((x.fv&&!l.fv)
 const dupCands=()=>impAcc==="rv"?all().filter(x=>x.cta!=="Revolut"&&x.tipo==="gasto"&&norm(x.desc).includes("REVOLUT")):[];
 const impNew=()=>(impPend||[]).filter(x=>!D.movs[x.id]&&(impAll||!impFrom||x.f>=impFrom));
 function signed(x){const a=Math.abs(x.imp),sg=x._sg||(x.imp<0?-1:1);return x.tipo==="gasto"||x.tipo==="ahorro"?(sg<0?a:-a):x.tipo==="ingreso"?(sg>0?a:-a):a}
-function preview(p,src,acc){
+function preview(p,src,acc){impJoin=true;impJoinOff=new Set();impJ=[];
   impPend=p;impSrc=src;impAcc=acc||"bk";impAll=false;impDup=true;
   for(const x of p)if(x.rev)x._wasRev=1;
   const oth=all().filter(x=>x.src==="extracto"&&acctOf(x)!==impAcc).reduce((a,x)=>!a||x.f<a?x.f:a,"");
   impFrom=acc==="rv"&&oth&&p.some(x=>!D.movs[x.id]&&x.f<oth)?oth:null;
   iRender();
 }
+/* lo apuntado a mano que también llega en el extracto: mismo importe y hasta 3 días de diferencia */
+let impJoin=true,impJoinOff=new Set(),impJ=[];
+const dDiff=(a,b)=>Math.abs((new Date(a+"T12:00")-new Date(b+"T12:00"))/864e5);
+function joinPairs(){
+  for(const x of impPend||[])if(x._jo){Object.assign(x,x._jo);if(x._jo.nota===undefined)delete x.nota;delete x._jo;delete x._jn}
+  const nw=impNew(),used=new Set(),M=all().filter(y=>y.src==="manual"&&!y.del&&Math.abs(y.imp)>0);impJ=[];
+  for(const x of nw){const sx=x._sg||Math.sign(x.imp)||-1;let best=null,bd=9;
+    for(const y of M){if(used.has(y.id))continue;if(y.ac&&y.ac!==impAcc)continue;
+      if(y.tipo==="interno")continue;const sy=y.tipo==="ingreso"?(y.imp>=0?1:-1):(y.imp>=0?-1:1);if(sy!==sx||Math.abs(Math.abs(y.imp)-Math.abs(x.imp))>.005)continue;
+      const d=Math.min(dDiff(x.f,y.f),x.fv?dDiff(x.fv,y.f):9);if(d<=3&&d<bd){bd=d;best=y}}
+    if(best){used.add(best.id);impJ.push([x,best])}}
+  if(impJoin)for(const[x,y]of impJ)if(!impJoinOff.has(x.id)){x._jo={tipo:x.tipo,cat:x.cat,imp:x.imp,rev:x.rev,nota:x.nota};
+    x.tipo=y.tipo;x.cat=y.cat;x.imp=signed(x);if(y.nota)x.nota=y.nota;x.rev=false;x._jn=y.id}
+}
 function iRender(){
   const p=impPend||[];
   if(!p.length){$("iP").textContent=impPend?"No reconozco movimientos en este archivo.":"";$("iX").innerHTML="";return}
-  const nw=impNew(),c=fill(p).length,cnt=t=>nw.filter(x=>x.tipo===t).length,rv=nw.filter(x=>x._wasRev);
+  joinPairs();
+  const nw=impNew(),c=fill(p).length,cnt=t=>nw.filter(x=>x.tipo===t).length,rv=nw.filter(x=>x._wasRev&&!x._jn);
   $("iP").innerHTML=`<b>${esc(impSrc)}</b> · ${p.length} movimientos · ${nw.length} nuevos${c?` · ${c} se completan con su fecha`:""}${G?` · <button type="button" class="lnk" id="iMapB">${G.kind==="grid"?"Cambiar columnas":"Cambiar cuenta"}</button>`:""}`;
   const L=[["interno","Traspasos"],["ahorro","Inversión y ahorro"],["gasto","Gastos"],["ingreso","Ingresos"]];
   let h=`<div class="isum">${L.map(([t,l])=>cnt(t)?`<span><b>${cnt(t)}</b> ${l}</span>`:"").join("")}${rv.length?`<span class="rv"><b>${rv.filter(x=>x.rev).length}</b> por revisar</span>`:""}</div>`;
   if(impFrom){const n=(impPend||[]).filter(x=>!D.movs[x.id]&&x.f<impFrom).length;h+=`<div class="flab">Desde cuándo importar</div><div class="seg" id="iFrom"><button type="button" data-fr="0" aria-pressed="${!impAll}">Desde el ${esc(fds(impFrom))}</button><button type="button" data-fr="1" aria-pressed="${impAll}">Todo (+${n})</button></div>`}
+  if(impJ.length){const dir=y=>y.tipo==="ingreso"?(y.imp>=0?1:-1):(y.imp>=0?-1:1),am=y=>`${dir(y)>0?"+":"−"}${esc(eur(Math.abs(y.imp)))}`;
+    h+=`<div class="ijn"><div class="ijh"><b>${impJ.length===1?"1 ya lo tenías apuntado a mano":`${impJ.length} ya los tenías apuntados a mano`}</b><label class="ftog sm"><span>Juntar</span><input type="checkbox" id="iJn" ${impJoin?"checked":""}></label></div>`+
+    (impJoin?impJ.map(([x,y])=>`<div class="ijp"><input type="checkbox" data-jn="${esc(x.id)}" ${impJoinOff.has(x.id)?"":"checked"} aria-label="Juntar ${esc(y.desc)}">
+      <div class="ijr">${ctile(y.tipo,y.cat,"sm")}<span class="d">${esc(y.desc)}<small>A mano · ${esc(fds(y.f))} · ${esc(y.cat)}</small></span><b class="${dir(y)>0?"pos":"neg"}">${am(y)}</b></div>
+      <div class="ijr">${tile(impAcc,"sm")||`<i class="atile sm"></i>`}<span class="d">${esc(x.desc)}<small>Banco · ${esc(fds(x.fv||x.f))}</small></span><b class="${(x._sg||Math.sign(x.imp))>=0?"pos":"neg"}">${(x._sg||Math.sign(x.imp))>=0?"+":"−"}${esc(eur(Math.abs(x.imp)))}</b></div></div>`).join(""):"")+`</div>`}
   const dc=dupCands();if(dc.length)h+=`<label class="ftog dupt"><span><b>Que no cuenten dos veces</b><br><small>${dc.length} recargas desde otras cuentas → traspaso</small></span><input type="checkbox" id="iDup" ${impDup?"checked":""}></label>`;
   if(rv.length){const done=rv.filter(x=>!x.rev).length;
     h+=`<div class="ihd"><b>Clasifica los que faltan</b><span class="status">${done} de ${rv.length}</span></div><div class="iprog"><i style="width:${(done/rv.length*100).toFixed(0)}%"></i></div>`+
@@ -1444,6 +1482,8 @@ $("iX").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   if(b.dataset.ic!==undefined){const x=impPend[+b.closest(".irow").dataset.i];iSet(x,x.tipo,b.dataset.ic);iRender()}});
 $("iX").addEventListener("change",e=>{const t=e.target;
   if(t.id==="iDup"){impDup=t.checked;return}
+  if(t.id==="iJn"){impJoin=t.checked;iRender();return}
+  if(t.dataset.jn!==undefined){if(t.checked)impJoinOff.delete(t.dataset.jn);else impJoinOff.add(t.dataset.jn);iRender();return}
   if(t.dataset.ti!==undefined){const x=impPend[+t.dataset.ti];iSet(x,t.value,t.value==="interno"?"Traspaso entre cuentas":null);iRender();return}
   if(t.dataset.ip!==undefined){const x=impPend[+t.dataset.ip];x._par=t.checked;if(x._par&&!x.rev)iSet(x,x.tipo,x.cat);iRender()}});
 async function readFile(f){if(!f)return;$("iP").textContent="Leyendo "+f.name+"…";$("iX").innerHTML="";G=null;impRaw="";impName=f.name;$("iGo").hidden=false;$("fI").classList.remove("xwide");
@@ -1479,13 +1519,14 @@ $("fI").addEventListener("submit",e=>{e.preventDefault();if($("iX").querySelecto
   const rules=p.filter(x=>x._par&&!x.rev);let nd=0;
   for(const x of c){const l=D.movs[x.id],y={...l,u:now()};if(x.fv&&!l.fv)y.fv=x.fv;if(x.sal!=null&&l.sal==null)y.sal=x.sal;D.movs[x.id]=y}
   if(impDup)for(const x of dupCands()){D.movs[x.id]={...x,tipo:"interno",cat:"Traspaso entre cuentas",imp:Math.abs(x.imp),rev:false,u:now()};nd++}
-  for(const x of p){delete x._sg;delete x._wasRev;delete x._par;x.u=now();D.movs[x.id]=x}
+  let nj=0;for(const x of p){if(x._jn){const y=D.movs[x._jn];if(y&&!y.del){D.movs[x._jn]={id:x._jn,del:true,u:now()};nj++}}
+    delete x._sg;delete x._wasRev;delete x._par;delete x._jo;delete x._jn;x.u=now();D.movs[x.id]=x}
   impPend=null;
   let nr=0;if(rules.length){setCfg(cf=>{cf.reglas=cf.reglas||[];for(const x of rules){const k=ckey(x.desc)||norm(x.desc);cf.reglas=cf.reglas.filter(r=>!(r.t===k&&r.imp==null));cf.reglas.unshift({t:k,tipo:x.tipo,cat:x.cat})}});
     for(const x of rules)nr+=applyRule({t:ckey(x.desc)||norm(x.desc),tipo:x.tipo,cat:x.cat},x.id);persist()}
   else persist();
   close("ovI");if(p.length){S.p="m";S.m=p.map(x=>x.fv||x.f).sort().pop().slice(0,7);S.y=S.m.slice(0,4)}S.sel=null;S.day=null;render();banner();
-  const r=p.filter(x=>x.rev).length;toast(p.length?`${p.length} movimiento${p.length===1?"":"s"} importado${p.length===1?"":"s"}${r?`, ${r} por revisar`:""}${nd?` · ${nd} recargas pasadas a traspaso`:""}${nr?` · ${nr} parecidos actualizados`:""}${c.length?` · ${c.length} completados`:""}`:`${c.length} movimientos completados con el día en que pagaste`)});
+  const r=p.filter(x=>x.rev).length;toast(p.length?`${p.length} movimiento${p.length===1?"":"s"} importado${p.length===1?"":"s"}${r?`, ${r} por revisar`:""}${nd?` · ${nd} recargas pasadas a traspaso`:""}${nr?` · ${nr} parecidos actualizados`:""}${c.length?` · ${c.length} completados`:""}${nj?` · ${nj} juntado${nj===1?"":"s"} con lo apuntado a mano`:""}`:`${c.length} movimientos completados con el día en que pagaste`)});
 
 /* ================= backup ================= */
 async function exportData(plain){
@@ -1622,7 +1663,7 @@ async function sync(manual){
     let fid=L.files&&L.files[0]&&L.files[0].id;
     if(fid){const remote=await(await g(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`)).json();
       if(remote&&remote.v>=2&&remote.enc){const r=await unpackEnc(remote,"Código de recuperación de tus datos en Drive");if(!r){syncErr="Falta el código de recuperación de tus datos en Drive";throw new Error("skip")}
-        mergeInto(r.data);if(r.raw!==DEK)await adoptKey(r.raw,remote.keys)}
+        if(r.zero)manual=true;else{mergeInto(r.data);if(r.raw!==DEK)await adoptKey(r.raw,remote.keys)}}
       else mergeInto(remote)}
     const body=JSON.stringify(await packEnc());
     if(fid)await g(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media`,{method:"PATCH",headers:{"Content-Type":"application/json"},body});
@@ -1730,7 +1771,12 @@ function lkRender(){
   if(v==="unlock"||v==="upin"||v==="upass")waitUI();
   const f=$("lkP1");if(f&&!/iPhone|Android|iPad/.test(UA))setTimeout(()=>f.focus(),50);
 }
-function go(v,extra){LK={...LK,...(extra||{}),v};lkRender();showLock()}
+function go(v,extra){LK={...LK,...(extra||{}),v};lkRender();showLock();if(v==="unlock")bioAuto()}
+/* al aparecer el bloqueo con Face ID, se lanza solo una vez; si falla o se cancela queda el botón */
+let bioTried=false,bioBusy=false;
+function bioAuto(){if(bioTried||bioBusy||!KR()||!KR().bio)return;if(document.visibilityState!=="visible"){document.addEventListener("visibilitychange",function f(){if(document.visibilityState==="visible"){document.removeEventListener("visibilitychange",f);if(LK.v==="unlock"&&isLocked())bioAuto()}});return}
+  if(!document.hasFocus()){addEventListener("focus",function f(){removeEventListener("focus",f);if(LK.v==="unlock"&&isLocked())bioAuto()});return}
+  bioTried=true;setTimeout(()=>{if(LK.v==="unlock"&&isLocked())tryBio()},350)}
 const pinEvery=()=>{const v=+(localStorage.getItem(KPINEV)??604800000);return isFinite(v)?v:604800000};
 function lockView(k){if(!k.pin)return"urec";const pinDue=pinEvery()>0&&now()-(k.lp||0)>pinEvery();if(k.bio&&!pinDue)return"unlock";return k.pin.k==="pass"?"upass":"upin"}
 /* intentos fallidos: esperas crecientes; tras 10, solo biometría o código */
@@ -1747,8 +1793,8 @@ function afterUnlock(){try{sessionStorage.setItem("gastos.unl",String(now()))}ca
 
 async function tryPin(p){const k=KR();if(waitLeft()||k.fails>=10)return;go("busy",{msg:"Abriendo…"});
   try{const raw=await openSlot(p,k.pin);await opened(raw,p)}catch(e){go(k.pin.k==="pass"?"upass":"upin");if(e&&e.message==="noargon")lkMsg("Recarga la app",true);else if(e&&e.message==="nodev"){lkMsg("Usa el código de recuperación",true)}else failed()}}
-async function tryBio(){const k=KR();if(!k.bio){go(lockView(k));return}
-  try{const raw=await bioOpen(k.bio);go("busy");await opened(raw)}catch(e){go("unlock");lkMsg(e&&e.message==="noprf"?`${bioName()} no está disponible aquí`:"",true)}}
+async function tryBio(){const k=KR();if(!k.bio){go(lockView(k));return}if(bioBusy)return;bioTried=true;bioBusy=true;
+  try{const raw=await bioOpen(k.bio);bioBusy=false;go("busy");await opened(raw)}catch(e){bioBusy=false;go("unlock");lkMsg(e&&e.message==="noprf"?`${bioName()} no está disponible aquí`:"",true)}}
 async function tryRec(code){const k=KR();go("busy",{msg:"Comprobando…"});
   try{DEK=await openSlot(normRec(code),k.rec);await loadEnc();await loadTok();go("pin",{flow:"recover",first:""});lkMsg("")}catch(e){DEK=null;go("urec");lkMsg("Código incorrecto",true)}}
 
@@ -1792,7 +1838,7 @@ $("lock").addEventListener("click",async e=>{
   else if(a==="toPass")go("pass");else if(a==="toPin")go("pin",{first:""});
   else if(a==="cancel"){hideLock();}
   else if(a==="recSave")saveRecFile(LK.code);
-  else if(a==="recDone"){if(LK.flow==="newrec"){go("busy");const kk=KR();kk.rec=await recSlot(LK.code);setKR(kk);hideLock();toast("Código nuevo guardado");secUI()}else finishSetup()}
+  else if(a==="recDone"){if(LK.flow==="newrec"){go("busy");const kk=KR();kk.rec=await recSlot(LK.code);setKR(kk);hideLock();toast("Código nuevo guardado");secUI();setTimeout(()=>sync(),300)}else finishSetup()}
   else if(a==="bioGo")tryBio();
   else if(a==="toUpin")go("upin");else if(a==="toUpass")go("upass");else if(a==="toBio"){go("unlock");tryBio()}
   else if(a==="toUrec")go("urec",{c:0});else if(a==="back")go(lockView(k));
@@ -1808,7 +1854,7 @@ addEventListener("keydown",e=>{if(!isLocked()||!["old","pin","upin"].includes(LK
 
 /* bloquear: guarda, borra la clave y los datos de la memoria */
 async function lockNow(){const k=KR();if(!k)return;if(isLocked()&&LK.v!=="busy")return;await flushEnc();await saveTok();DEK=null;TOK=null;D=EMPTY();
-  for(const o of document.querySelectorAll(".ov.open"))close(o.id);S.sel=null;S.day=null;render();go(lockView(k),{flow:"",c:0})}
+  for(const o of document.querySelectorAll(".ov.open"))close(o.id);S.sel=null;S.day=null;render();bioTried=false;go(lockView(k),{flow:"",c:0})}
 function lock(mode){if(mode==="unlock")return lockNow()}
 const lockAfter=()=>{const v=+(localStorage.getItem(KLOCKT)??60000);return isFinite(v)?v:60000};
 let hiddenAt=0,picking=false;
@@ -1833,7 +1879,7 @@ async function secUI(){const k=KR(),box=$("secBox");if(!box)return;if(!k){box.in
     row("Copia sin cifrar",`<button type="button" class="lnk" id="secPlain">${LK.plainC?"Confirmar exportación":"Exportar ›"}</button>`)+
     row("Datos cifrados en este dispositivo",`<span class="pos" style="display:inline-flex;gap:6px;align-items:center">${ICON_LK.replace('width="22" height="22"','width="16" height="16"')} Sí</span>`)+
     row("Versión",`<span class="status" style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace">${APPV} · ${await appPrint()}</span>`)}
-const APPV="10.4";let printC="";
+const APPV="10.5";let printC="";
 async function appPrint(){if(printC)return printC;const sc=[...document.scripts].filter(x=>!x.src).pop();printC=[...new Uint8Array(await crypto.subtle.digest("SHA-256",TE.encode(sc.textContent)))].slice(0,6).map(x=>x.toString(16).padStart(2,"0")).join("");return printC}
 $("ovS").addEventListener("click",async e=>{const t=e.target;
   if(t.closest("#secChg")){close("ovS");go(KR().pin.k==="pass"?"pass":"pin",{flow:"change",first:""})}
@@ -1851,12 +1897,16 @@ async function packEnc(){stampCfg();const k=KR();const box=await seal(DEK,TE.enc
 /* abre un paquete cifrado: con la clave de este dispositivo si es la misma; si no, pide el PIN o la contraseña de esos datos */
 async function unpackEnc(j,ask){
   if(j.kid===KR().kid&&DEK)return{data:JSON.parse(TD.decode(await unseal(DEK,j.enc))),raw:DEK};
-  let msg="";for(;;){const s=await askSecret(ask,true,msg);if(s===null)return null;
+  let msg="";for(;;){const s=await askSecret(ask,true,msg,/Drive/.test(ask));if(s===null)return null;if(s==="__zero__")return{zero:true};
     try{const raw=await openSlot(normRec(s),j.keys.rec);return{data:JSON.parse(TD.decode(await unseal(raw,j.enc))),raw}}catch(e){msg="No es correcto"}}}
 let pwRes=null;
-function askSecret(title,isPass,msg){return new Promise(r=>{pwRes=r;$("pwT").textContent=title;const i=$("pwIn");i.value="";i.type="text";i.autocapitalize="characters";i.spellcheck=false;i.placeholder="XXXX-XXXX-XXXX-XXXX";i.inputMode="text";$("pwM").textContent=msg||"";open("ovPw");setTimeout(()=>i.focus(),80)})}
+function askSecret(title,isPass,msg,drive){return new Promise(r=>{pwRes=r;$("pwT").textContent=title;$("pwNo").hidden=!drive;$("pwNoX").hidden=true;$("pwNoB").hidden=false;$("pwZ1").hidden=false;$("pwZ2").hidden=true;const i=$("pwIn");i.value="";i.type="text";i.autocapitalize="characters";i.spellcheck=false;i.placeholder="XXXX-XXXX-XXXX-XXXX";i.inputMode="text";$("pwM").textContent=msg||"";open("ovPw");setTimeout(()=>i.focus(),80)})}
 $("fPw").addEventListener("submit",e=>{e.preventDefault();const r=pwRes,v=$("pwIn").value;if(!r||!v)return;pwRes=null;close("ovPw");r(v)});
 $("pwX").onclick=()=>{const r=pwRes;pwRes=null;close("ovPw");if(r)r(null)};
+$("pwNoB").onclick=()=>{$("pwNoX").hidden=false;$("pwNoB").hidden=true};
+$("pwZero").onclick=()=>{$("pwZ1").hidden=true;$("pwZ2").hidden=false};
+$("pwZc").onclick=()=>{$("pwZ1").hidden=false;$("pwZ2").hidden=true};
+$("pwZok").onclick=()=>{const r=pwRes;pwRes=null;close("ovPw");if(r)r("__zero__")};
 /* otro dispositivo subió los datos con su propia clave: se adopta esa clave para que todos usen la misma */
 async function adoptKey(raw,keys){const k=KR();k.kid=await kidOf(raw);DEK=raw;
   const hadBio=!!k.bio;k.pin=null;k.rec=keys.rec;k.bio=null;setKR(k);await flushEnc();await saveTok();
