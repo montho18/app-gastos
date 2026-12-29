@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16191c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-v7LKx7WBebUdAvVS0V+k/5jTzEK9PGXxd00+OUL0veA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ed1FCYFIkMqGqKETIhNaWgnicigzWiwCGyzzcpue2c=' 'sha256-mkCxUrUeMNfeUMOBMjKpSvYBDhMBIG4kagY3UI07Op8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gastos">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -472,6 +472,12 @@ html.locked,html.locked body{height:100%;overflow:hidden}
 
 #pwNo{margin-top:10px;text-align:center}#pwNoX{text-align:left;display:flex;flex-direction:column;gap:10px}#pwNoX[hidden]{display:none}
 .pwo{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.pwo small{color:var(--mute);font-size:14px;line-height:1.4}
+.bbtn{position:relative}.bbtn.edot:after{content:"";position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
+.ebdg{min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}.ebdg[hidden]{display:none}
+.elist{display:flex;flex-direction:column;margin-top:4px}.erow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.eh{display:flex;gap:8px;font-size:13px;color:var(--mute);flex-wrap:wrap}.eh .ev{margin-left:auto}
+.em{font:15px/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-word}.es{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);word-break:break-word}
+.ea{font-size:13px;color:var(--mute);line-height:1.4}.ea b{color:var(--ink);font-weight:600}
 .pwo.neg{border-color:var(--red)}.negb{color:var(--red);border-color:var(--red);width:100%}.pwo .acts{margin:6px 0 0}
 </style>
 </head>
@@ -640,7 +646,7 @@ html.locked,html.locked body{height:100%;overflow:hidden}
   <button class="mi" data-a="goals">Objetivos</button>
   <button class="mi" data-a="bud">Presupuestos</button>
   <div class="dsep"></div>
-  <button class="mi" data-a="settings">Ajustes<span class="dsy"><span id="dSyT"></span><span class="dot" id="dDot"></span><span class="chev" aria-hidden="true">›</span></span></button>
+  <button class="mi" data-a="settings">Ajustes<span class="dsy"><span class="ebdg" id="eBdg" hidden></span><span id="dSyT"></span><span class="dot" id="dDot"></span><span class="chev" aria-hidden="true">›</span></span></button>
   <button class="mi" data-a="lock">Bloquear ahora</button>
   <div class="df" id="dFoot"></div>
  </div>
@@ -655,6 +661,7 @@ html.locked,html.locked body{height:100%;overflow:hidden}
   <button class="mi" data-a="sync">Sincronización<span class="dsy"><span id="dSyT2"></span><span class="dot" id="dDot2"></span></span></button>
   <button class="mi" data-a="backup">Copia de seguridad</button>
   <button class="mi" data-a="pin">Seguridad</button>
+  <button class="mi" data-a="errs">Registro de errores<span class="dsy"><span class="ebdg" id="eBdg2" hidden></span></span></button>
   <div class="ml">Avisos</div>
   <button class="mi" data-a="rem">Recordatorios</button>
   <div class="ml">Apariencia</div>
@@ -731,6 +738,13 @@ html.locked,html.locked body{height:100%;overflow:hidden}
   <div class="acts"><button type="button" class="ghost" id="rClose">Cerrar</button></div>
 </div></div>
 
+<div class="ov" id="ovE"><div class="dlg wide" role="dialog" aria-labelledby="eT">
+  <div class="dlgh"><button type="button" class="ib" id="eBack" aria-label="Volver a Ajustes">‹</button><h2 id="eT" style="margin:0 auto 0 0">Registro de errores</h2></div>
+  <div class="srow"><span>Guardar errores</span><label class="sw2"><input type="checkbox" id="eOn"><i></i></label></div>
+  <div id="eList" class="elist"></div>
+  <div class="acts"><button type="button" class="ghost" id="eDel">Borrar</button><button type="button" class="pri" id="eCopy">Copiar todo</button></div>
+</div></div>
+
 <div class="ov" id="ovPw"><form class="dlg" id="fPw" style="max-width:380px">
   <h2 id="pwT"></h2>
   <input id="pwIn" type="password" autocomplete="off" aria-labelledby="pwT">
@@ -761,6 +775,63 @@ const CATS={
 const TIPOS={gasto:"Gasto",ingreso:"Ingreso",ahorro:"Ahorro",interno:"Traspaso"};
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const $=id=>document.getElementById(id);
+/* registro de errores: solo datos técnicos (mensaje sin datos, función, línea y pantallas recientes);
+   se guarda cifrado en este dispositivo y nunca se sincroniza ni se envía */
+const KERR="gastos.err.v1",KERRON="gastos.errOn",KERRSEEN="gastos.errSeen";
+let ERR=[],errReady=false,errT=null;const ETR=["Abrir la app"],ESTAT=new Set(),EID={},EDA={},ETAB=[];
+const errOn=()=>{try{return localStorage.getItem(KERRON)!=="0"}catch(e){return true}};
+/* textos fijos de la app (los del código, nunca los que escribe la persona) */
+(()=>{const cl=s=>String(s||"").replace(/\s+/g," ").replace(/[›‹×]/g,"").trim();
+  for(const el of document.querySelectorAll("button,[role=tab],label,a,summary")){const x=cl(el.getAttribute("aria-label")||el.textContent);if(x&&x.length<=48){ESTAT.add(x);if(el.id)EID[el.id]=x}}
+  for(const el of document.querySelectorAll("[data-a]")){const x=cl([...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(""));if(x)EDA[el.dataset.a]=x}
+  for(const o of document.querySelectorAll(".ov[id]")){const h=o.querySelector("h2");if(h)EID[o.id]=cl(h.textContent)}EID.ovD="Menú";
+  for(const b of document.querySelectorAll("#tabs [data-i]"))ETAB[+b.dataset.i]=cl(b.textContent)})();
+function errStep(x){if(!x)return;x=String(x).slice(0,48);if(ETR[ETR.length-1]===x)return;ETR.push(x);if(ETR.length>8)ETR.shift()}
+const LKV={unlock:"Pantalla de bloqueo",upin:"Pedir PIN",upass:"Pedir contraseña",urec:"Pedir código de recuperación",pin:"PIN",pass:"Contraseña",rec:"Código de recuperación",bio:"Activar biometría",busy:"Abriendo datos",old:"Datos antiguos"};
+document.addEventListener("click",e=>{try{const el=e.target.closest&&e.target.closest("button,[role=tab],a,label,summary,[data-a]");if(!el)return;
+  let x=el.dataset&&el.dataset.a&&EDA[el.dataset.a]||el.id&&EID[el.id];
+  if(!x){const s=String(el.getAttribute("aria-label")||el.textContent||"").replace(/\s+/g," ").replace(/[›‹×]/g,"").trim();if(ESTAT.has(s))x=s}
+  if(!x&&el.closest("#lock")){const k=el.dataset.l||el.id;x="Bloqueo · "+(/^[\w-]{1,20}$/.test(k||"")?k:"botón")}
+  if(!x){const o=el.closest(".ov[id]");x="Elemento"+(o&&EID[o.id]?" de "+EID[o.id]:"")}
+  errStep(x)}catch(err){}},true);
+document.addEventListener("change",e=>{const f=e.target;if(f&&f.type==="file"&&f.files&&f.files[0]){const m=/\.([a-z0-9]{1,5})$/i.exec(f.files[0].name);errStep(`Elegir archivo (${m&&/^(pdf|csv|xlsx|xls|txt|n43|aeb|q43|ofx|qfx|qif|xml|json)$/i.test(m[1])?m[1].toUpperCase():"otro"})`)}},true);
+document.addEventListener("drop",()=>errStep("Soltar archivo"),true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")errStep("Cerrar (Esc)")},true);
+document.addEventListener("visibilitychange",()=>errStep(document.hidden?"Salir de la app":"Volver a la app"));
+function errCtx(){try{if(syncing)return"Al sincronizar"}catch(e){}
+  const lk=document.getElementById("lock");if(lk&&lk.classList.contains("open"))return"En la pantalla de bloqueo";
+  const o=[...document.querySelectorAll(".ov.open[id]")].pop();if(o)return"En "+(EID[o.id]||"una ventana");
+  try{return"En "+(ETAB[tab]||"la app")}catch(e){return"Al abrir la app"}}
+/* quita del mensaje cualquier cosa que pueda ser un dato */
+function errScrub(s){s=String(s==null?"":s).replace(/\s+/g," ").slice(0,400);
+  s=s.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,"[correo]").replace(/https?:\/\/([^\/\s:?#]+)[^\s)]*/g,"$1")
+    .replace(/(["'«“`])(.*?)(["'»”`])/g,(m,a,b,c)=>/^[A-Za-z_$][\w$]{0,24}$/.test(b)?m:a+"…"+c)
+    .replace(/[A-Z]{2}\d{2}(?: ?[\dA-Z]){8,}/g,"#").replace(/\d[\d .,]{5,}\d/g,"#").replace(/\d+[.,]\d+/g,"#").replace(/\d{5,}/g,"#");
+  try{const u=new Set(),w=v=>{if(typeof v==="string"){if(v.trim().length>=4)u.add(v.trim())}else if(v&&typeof v==="object")for(const k in v)w(v[k])};w(D.cfg);
+    for(const x of[...u].sort((a,b)=>b.length-a.length))if(s.includes(x))s=s.split(x).join("…")}catch(e){}
+  return s.slice(0,200)}
+function errSrc(st,file,line){let fn="",f=String(file||""),ln=+line||0;
+  const l=String(st||"").split("\n").map(x=>x.trim()).find(x=>/:\d+:\d+\)?$/.test(x));
+  if(l){const a=/^at\s+(.*?)\s+\((.*):(\d+):\d+\)$/.exec(l)||/^at\s+()(.*):(\d+):\d+$/.exec(l)||/^(.*?)@(.*):(\d+):\d+$/.exec(l)||/^()(.*):(\d+):\d+$/.exec(l);if(a){fn=a[1];f=a[2];ln=+a[3]}}
+  fn=fn.replace(/^async\s+/,"").replace(/^(Object|HTMLDocument|HTMLButtonElement|Window)\./,"");if(!/^[\w$.<>]{1,40}$/.test(fn))fn="";
+  f=f.split(/[?#]/)[0].split("/").pop()||"";const base=!f||f==="index.html"||!/\.\w+$/.test(f)?"app":f.replace(/[^\w.-]/g,"").slice(0,30);
+  return`${fn?fn+" · ":""}${base} · línea ${ln||"?"}`}
+function errLog(err,w,o){try{if(!errOn())return;const e=err&&typeof err==="object"?err:{message:String(err)};
+  const nm=e.name&&e.name!=="Error"?e.name+": ":"";const m=errScrub(nm+(e.message||"Error sin mensaje")),s=errSrc(e.stack,o&&o.f,o&&o.l),now=Date.now();
+  let v="?";try{v=APPV}catch(x){}
+  const last=ERR[ERR.length-1];if(last&&last.m===m&&last.s===s&&now-last.t<60000){last.n=(last.n||1)+1;last.t=now;last.a=ETR.join(" → ")}
+  else{ERR.push({t:now,w:w||errCtx(),m,s,a:ETR.join(" → "),v});if(ERR.length>50)ERR=ERR.slice(-50)}
+  errSave();errBadge()}catch(x){}}
+addEventListener("error",e=>{if(e.target&&e.target!==window)return;errLog(e.error||e.message,null,{f:e.filename,l:e.lineno})});
+addEventListener("unhandledrejection",e=>errLog(e.reason));
+function errSave(){clearTimeout(errT);errT=setTimeout(async()=>{try{if(!DEK)return;if(!errReady)return errLoad();const k=KR();if(!k)return;
+  const box=await seal(DEK,TE.encode(JSON.stringify(ERR)));ls.set(KERR,{v:1,kid:k.kid,...box})}catch(e){}},300)}
+async function errLoad(){try{if(errReady||!DEK)return errBadge();const b=ls.get(KERR);let old=[];
+  if(b){try{old=JSON.parse(TD.decode(await unseal(DEK,b)))}catch(e){old=[]}}
+  ERR=[...(Array.isArray(old)?old:[]),...ERR].slice(-50);errReady=true;errSave();errBadge()}catch(e){}}
+function errNew(){let s=0;try{s=+localStorage.getItem(KERRSEEN)||0}catch(e){}return ERR.filter(x=>x.t>s).length}
+function errBadge(){try{const n=errNew(),b=$("bMenu");if(b)b.classList.toggle("edot",n>0);for(const id of["eBdg","eBdg2"]){const x=$(id);if(x){x.hidden=!n;x.textContent=n>9?"9+":String(n)}}}catch(e){}}
+
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}),fmt0=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0});
 const eur=v=>fmt.format(v),eur0=v=>fmt0.format(v),eurT=v=>Math.abs(v*100-Math.round(v)*100)<.5?fmt0.format(v):fmt.format(v);
@@ -1505,7 +1576,7 @@ async function readFile(f){if(!f)return;$("iP").textContent="Leyendo "+f.name+"�
     {const k=kindOf(tx),ps=parse(tx);if(ps.length){preview(ps,"Texto",k);return}}
     const g=csvGrid(tx);if(!g){unknownFile();return}
     mapStart({kind:"grid",src:"CSV",grid:g})
-  }catch(err){unknownFile("No he podido leer el archivo"+(String(err&&err.message)==="deflate"?": tu navegador es demasiado antiguo para leer Excel. Prueba con el PDF o un CSV.":"."))}
+  }catch(err){errLog(err,"Al importar");unknownFile("No he podido leer el archivo"+(String(err&&err.message)==="deflate"?": tu navegador es demasiado antiguo para leer Excel. Prueba con el PDF o un CSV.":"."))}
 }
 $("iF").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";readFile(f)});
 for(const ev of["dragenter","dragover"])$("ovI").addEventListener(ev,e=>{e.preventDefault();$("fI").classList.add("drop")});
@@ -1672,7 +1743,7 @@ async function sync(manual){
     if(adoptPin){adoptPin=false;go("pin",{flow:"adopt",first:""})}else if(manual)toast("Sincronizado con Google Drive");
   }catch(e){
     if(e.message==="auth"){if(manual){syncing=false;login(true);return}syncErr="Toca «Sincronizar» para volver a entrar en Google"}
-    else if(e.message!=="skip")syncErr="No se pudo sincronizar; se reintentará";
+    else if(e.message!=="skip"){syncErr="No se pudo sincronizar; se reintentará";if(navigator.onLine)errLog(e,"Al sincronizar")}
   }finally{syncing=false;render()}
 }
 $("bSync").onclick=()=>{const dv=ls.get(KDRV)||{};if(!dv.cid){openSet("secSync");setTimeout(()=>$("sCid").focus(),120);return}sync(true)};
@@ -1713,7 +1784,7 @@ const normRec=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 /* guardar cifrado (en cadena para que nunca se pisen dos escrituras) */
 const pad=j=>j+" ".repeat((32768-j.length%32768)%32768);
 function flushEnc(){clearTimeout(encT);if(!DEK)return encQ;const raw=DEK,snap=pad(JSON.stringify(D));
-  encQ=encQ.then(async()=>{const k=KR();if(!k)return;const box=await seal(raw,TE.encode(snap));if(!ls.set(KENC,{v:2,kid:k.kid,...box}))toast("No se pudo guardar en este dispositivo.")}).catch(()=>{});return encQ}
+  encQ=encQ.then(async()=>{const k=KR();if(!k)return;const box=await seal(raw,TE.encode(snap));if(!ls.set(KENC,{v:2,kid:k.kid,...box}))toast("No se pudo guardar en este dispositivo.")}).catch(e=>errLog(e,"Al guardar"));return encQ}
 function persist(){stampCfg();D.dirty=true;clearTimeout(encT);if(DEK)encT=setTimeout(flushEnc,200);scheduleSync()}
 async function loadEnc(){const e=ls.get(KENC);if(!e){D=EMPTY();snapCfg();return}const j=JSON.parse(TD.decode(await unseal(DEK,e)));D={...EMPTY(),...j,cfg:{...EMPTY().cfg,...(j.cfg||{})},movs:j.movs||{}};snapCfg()}
 
@@ -1771,7 +1842,7 @@ function lkRender(){
   if(v==="unlock"||v==="upin"||v==="upass")waitUI();
   const f=$("lkP1");if(f&&!/iPhone|Android|iPad/.test(UA))setTimeout(()=>f.focus(),50);
 }
-function go(v,extra){LK={...LK,...(extra||{}),v};lkRender();showLock();if(v==="unlock")bioAuto()}
+function go(v,extra){errStep(LKV[v]);LK={...LK,...(extra||{}),v};lkRender();showLock();if(v==="unlock")bioAuto()}
 /* al aparecer el bloqueo con Face ID, se lanza solo una vez; si falla o se cancela queda el botón */
 let bioTried=false,bioBusy=false;
 function bioAuto(){if(bioTried||bioBusy||!KR()||!KR().bio)return;if(document.visibilityState!=="visible"){document.addEventListener("visibilitychange",function f(){if(document.visibilityState==="visible"){document.removeEventListener("visibilitychange",f);if(LK.v==="unlock"&&isLocked())bioAuto()}});return}
@@ -1842,7 +1913,7 @@ $("lock").addEventListener("click",async e=>{
   else if(a==="bioGo")tryBio();
   else if(a==="toUpin")go("upin");else if(a==="toUpass")go("upass");else if(a==="toBio"){go("unlock");tryBio()}
   else if(a==="toUrec")go("urec",{c:0});else if(a==="back")go(lockView(k));
-  else if(a==="wipe"){if(!LK.c){LK.c=1;lkRender();return}for(const x of[KENC,KKEYS,KEY,KPIN])ls.del(x);tok.del();try{indexedDB.deleteDatabase("gastos-k")}catch(err){}DEK=null;D=EMPTY();S.m=null;render();startSetup("setup")}
+  else if(a==="wipe"){if(!LK.c){LK.c=1;lkRender();return}for(const x of[KENC,KKEYS,KEY,KPIN,KERR])ls.del(x);tok.del();try{indexedDB.deleteDatabase("gastos-k")}catch(err){}DEK=null;D=EMPTY();S.m=null;render();startSetup("setup")}
   else if(a==="oldForgot"){if(!LK.c){LK.c=1;lkRender();return}ls.del(KEY);ls.del(KPIN);tok.del();D=EMPTY();S.m=null;render();startSetup("setup")}
 });
 $("lock").addEventListener("change",e=>{if(e.target.id==="lkOk")$("lkDone").disabled=!e.target.checked});
@@ -1879,7 +1950,7 @@ async function secUI(){const k=KR(),box=$("secBox");if(!box)return;if(!k){box.in
     row("Copia sin cifrar",`<button type="button" class="lnk" id="secPlain">${LK.plainC?"Confirmar exportación":"Exportar ›"}</button>`)+
     row("Datos cifrados en este dispositivo",`<span class="pos" style="display:inline-flex;gap:6px;align-items:center">${ICON_LK.replace('width="22" height="22"','width="16" height="16"')} Sí</span>`)+
     row("Versión",`<span class="status" style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace">${APPV} · ${await appPrint()}</span>`)}
-const APPV="10.5";let printC="";
+const APPV="10.6";let printC="";
 async function appPrint(){if(printC)return printC;const sc=[...document.scripts].filter(x=>!x.src).pop();printC=[...new Uint8Array(await crypto.subtle.digest("SHA-256",TE.encode(sc.textContent)))].slice(0,6).map(x=>x.toString(16).padStart(2,"0")).join("");return printC}
 $("ovS").addEventListener("click",async e=>{const t=e.target;
   if(t.closest("#secChg")){close("ovS");go(KR().pin.k==="pass"?"pass":"pin",{flow:"change",first:""})}
@@ -1915,7 +1986,7 @@ let adoptPin=false;
 let adoptMsg="";
 
 async function saveTok(){if(DEK&&TOK){const b=await seal(DEK,TE.encode(JSON.stringify(TOK)));ls.set(KTOKE,b)}}
-async function loadTok(){const b=ls.get(KTOKE);if(!b||!DEK||TOK)return saveTok();try{const v=JSON.parse(TD.decode(await unseal(DEK,b)));if(v&&v.exp>now())TOK=v}catch(e){}}
+async function loadTok(){errLoad();const b=ls.get(KTOKE);if(!b||!DEK||TOK)return saveTok();try{const v=JSON.parse(TD.decode(await unseal(DEK,b)));if(v&&v.exp>now())TOK=v}catch(e){}}
 $("sLock").onclick=()=>{close("ovS");lockNow()};
 
 
@@ -2022,15 +2093,34 @@ $("pList").addEventListener("change",e=>{const i=e.target.closest("input[data-c]
 $("pClose").onclick=()=>{close("ovP");render()};
 
 /* ================= v7: menu, search, floating button ================= */
-const ICON={acc:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',rem:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',add:'<path d="M12 5v14M5 12h14"/>',goals:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',imp:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',cats:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',bud:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',rules:'<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1"/>',sync:'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',backup:'<path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/>',pin:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',tit:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',install:'<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>'};
+const ICON={errs:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',acc:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',rem:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',add:'<path d="M12 5v14M5 12h14"/>',goals:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',imp:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',cats:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',bud:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',rules:'<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1"/>',sync:'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',backup:'<path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/>',pin:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',tit:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',install:'<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>'};
 for(const b of document.querySelectorAll(".mi[data-a]"))b.insertAdjacentHTML("afterbegin",`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[b.dataset.a]||""}</svg>`);
 function openSet(id){fillSet();open("ovS");setTimeout(()=>{const el=$(id);if(el)el.scrollIntoView({block:"start"})},80)}
+/* ---------- registro de errores ---------- */
+let eDelC=0;
+function eFmt(t,full){const d=new Date(t),hm=d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});return(!full&&new Date().toDateString()===d.toDateString()?"Hoy":d.toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".",""))+" "+hm}
+function eRender(){const L=ERR.slice().reverse();$("eOn").checked=errOn();eDelC=0;$("eDel").textContent="Borrar";
+  $("eList").innerHTML=L.length?L.map(x=>`<div class="erow"><div class="eh"><span>${esc(eFmt(x.t))}</span><span>·</span><span>${esc(x.w)}</span>${x.n>1?`<span>· ×${x.n}</span>`:""}<span class="ev">${esc(x.v)}</span></div><div class="em">${esc(x.m)}</div><div class="es">${esc(x.s)}</div>${x.a?`<div class="ea"><b>Antes:</b> ${esc(x.a)}</div>`:""}</div>`).join(""):`<p class="note">Ningún error</p>`;
+  $("eDel").disabled=$("eCopy").disabled=!L.length}
+function devLine(){const u=navigator.userAgent,ipad=/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1;
+  const d=/iPhone/.test(u)?"iPhone":ipad?"iPad":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"Linux";
+  const io=/OS (\d+)_(\d+)/.exec(u),an=/Android (\d+(\.\d+)?)/.exec(u),os=io&&(d==="iPhone"||d==="iPad")?`iOS ${io[1]}.${io[2]}`:an?"Android "+an[1]:"";
+  const br=/EdgiOS|Edg\//.test(u)?"Edge":/CriOS|Chrome\//.test(u)?"Chrome":/FxiOS|Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"navegador";
+  const sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone?"app instalada":"";return[d,os,br,sa].filter(Boolean).join(" · ")}
+function eText(){return[`Gastos ${APPV} · ${printC||"?"}`,devLine(),...ERR.slice().reverse().flatMap(x=>["—",`${eFmt(x.t,true)} · ${x.w}${x.n>1?" · ×"+x.n:""}`,x.m,x.s,...(x.a?["Antes: "+x.a]:[])])].join("\n")}
+function openErr(){appPrint().catch(()=>{});eRender();open("ovE");try{localStorage.setItem(KERRSEEN,String(Date.now()))}catch(e){}errBadge()}
+$("eBack").onclick=()=>{close("ovE");dView(true);open("ovD")};
+$("eOn").onchange=e=>{try{localStorage.setItem(KERRON,e.target.checked?"1":"0")}catch(x){}};
+$("eDel").onclick=()=>{if(!eDelC){eDelC=1;$("eDel").textContent="Confirmar borrado";setTimeout(()=>{if(eDelC){eDelC=0;$("eDel").textContent="Borrar"}},5000);return}
+  ERR=[];ls.del(KERR);eRender();errBadge();toast("Registro borrado")};
+$("eCopy").onclick=()=>{const tx=eText();const fb=()=>{const a=document.createElement("textarea");a.value=tx;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();toast(ok?"Copiado":"No se pudo copiar")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(()=>toast("Copiado"),fb);else fb()};
 function dView(s){$("dMain").hidden=s;$("dSet").hidden=!s;$("dAppL").hidden=$("bInstall").style.display==="none";setTimeout(()=>(s?$("dBack"):$("dClose")).focus(),30)}
 $("dBack").onclick=()=>dView(false);$("dClose2").onclick=()=>close("ovD");
 $("bMenu").onclick=()=>{dView(false);$("dFoot").textContent=`${D.lastSync?"Sincronizado "+new Date(D.lastSync).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Sin sincronizar todavía"} · ${all().length} movimientos en este dispositivo`;open("ovD")};
 $("dClose").onclick=()=>close("ovD");
 $("ovD").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;if(a==="install")return;if(a==="settings"){dView(true);return}close("ovD");
-  ({add:()=>openMov(null),goals:openGoals,imp:()=>$("bImp").click(),cats:openCats,bud:openBudgets,lock:()=>lock("unlock"),pin:()=>openSet("secPin"),rules:()=>openSet("secRules"),sync:()=>openSet("secSync"),backup:()=>openSet("secBackup"),tit:()=>openSet("secTit"),acc:openAccts,rem:openRem}[a]||(()=>{}))()});
+  ({add:()=>openMov(null),goals:openGoals,imp:()=>$("bImp").click(),cats:openCats,bud:openBudgets,lock:()=>lock("unlock"),pin:()=>openSet("secPin"),rules:()=>openSet("secRules"),sync:()=>openSet("secSync"),backup:()=>openSet("secBackup"),tit:()=>openSet("secTit"),acc:openAccts,rem:openRem,errs:openErr}[a]||(()=>{}))()});
 $("fab").onclick=()=>openMov(null);
 let gqT=null;
 function hideG(){$("gres").hidden=true;$("gqn").textContent=""}
@@ -2359,7 +2449,7 @@ async function slideTo(i,fromDx){
 let pendTab=null;
 function setTab(i,anim){
   if(i<0||i>3||i===tab){if(i===tab)tabUI();return}
-  const g=$("grid"),dir=i>tab?"slL":"slR";tab=i;try{localStorage.setItem("gastos.tab",String(i))}catch(e){}
+  const g=$("grid"),dir=i>tab?"slL":"slR";tab=i;try{localStorage.setItem("gastos.tab",String(i))}catch(e){}errStep(ETAB[i]);
   paint(i);tabUI();
   const top=$("tabs").getBoundingClientRect().top,bh=$("bar").offsetHeight;
   if(top<bh-1)scrollTo({top:scrollY+top-bh});
